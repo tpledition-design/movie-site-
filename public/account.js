@@ -167,7 +167,8 @@
     renderProfile(S.getProfile());
   });
 
-  function init() {
+  async function init() {
+    await S.refreshCatalog();
     allMovies = S.getMovies();
     render();
   }

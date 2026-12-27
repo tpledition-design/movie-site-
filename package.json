@@ -1,0 +1,12 @@
+{
+  "name": "moviehub-static-with-netlify-storage",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MovieHub frontend with Netlify Functions + Blobs for shared storage (no separate server)",
+  "scripts": {
+    "dev": "netlify dev"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.15"
+  }
+}

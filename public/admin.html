@@ -39,20 +39,20 @@
         <div>
           <p class="section-kicker">Management</p>
           <h1 class="section-title">Admin Panel</h1>
-          <p class="section-note" style="padding:0;margin-top:8px;">Static mode (no API/server). Add movies here, then export <code>movies.js</code> and publish it with your site so everyone sees the changes.</p>
+          <p class="section-note" style="padding:0;margin-top:8px;">Shared storage is active: movies, series, episodes and uploaded images you add here are saved for <strong>all visitors</strong> immediately.</p>
         </div>
       </div>
 
       <!-- Login -->
       <div class="panel login-card" id="loginPanel">
         <h2 class="panel-title">Admin Access</h2>
-        <p class="panel-sub">Enter the admin passcode to manage movies on this device.</p>
+        <p class="panel-sub">Enter the admin passcode to add or remove movies for all visitors.</p>
         <div id="loginAlert"></div>
         <form id="loginForm">
           <div class="field">
             <label for="password">Passcode</label>
             <input type="password" id="password" name="password" autocomplete="current-password" required placeholder="Admin passcode" />
-            <p class="field-hint">This is a simple client-side passcode (set in <code>public/admin-config.js</code>). It is not real server security.</p>
+            <p class="field-hint">Verified server-side with the site's <code>MOVIEHUB_ADMIN_PASSCODE</code> environment variable (not exposed in the website's JavaScript).</p>
           </div>
           <div class="form-actions">
             <button type="submit" class="btn btn-primary" id="loginBtn">Unlock</button>
@@ -64,11 +64,11 @@
       <div id="dashboard" hidden>
         <div class="alert alert-info admin-status" id="localStatus" hidden>
           <div>
-            <strong>Saved in this browser only</strong> — visitors on other browsers/devices cannot see your changes until you publish <code>movies.js</code>.
-            <div class="field-hint" style="margin-top:4px;">Clearing browser data, using another browser, or switching devices removes these local changes.</div>
+            <strong id="statusTitle">Shared storage</strong>
+            <div class="field-hint" style="margin-top:4px;" id="statusText"></div>
           </div>
           <div class="admin-status-actions">
-            <button type="button" class="btn btn-primary btn-sm" id="statusExportBtn">Export movies.js</button>
+            <button type="button" class="btn btn-primary btn-sm" id="statusExportBtn">Export Backup</button>
             <button type="button" class="btn btn-ghost btn-sm" id="statusImportBtn">Import movies.js</button>
           </div>
         </div>
@@ -78,7 +78,7 @@
         <!-- Add movie form -->
         <section class="panel">
           <h2 class="panel-title">Add Movie or TV Series</h2>
-          <p class="panel-sub">Paste a movie link, or choose TV Series to add seasons and many episodes. Google Drive, Mega, YouTube and direct links are detected automatically. Changes are saved in this browser.</p>
+          <p class="panel-sub">Paste a movie link, or choose TV Series to add seasons and many episodes. Google Drive, Mega, YouTube and direct links are detected automatically. Changes are saved to shared storage for everyone.</p>
           <div id="formAlert"></div>
 
           <form id="movieForm" novalidate>
@@ -172,7 +172,7 @@
                 <div class="field-file">
                   <input type="file" id="posterFile" accept="image/png,image/jpeg,image/webp,image/gif" />
                 </div>
-                <p class="field-hint">Uploaded images are saved inside this browser's local data. For a public site, prefer an image URL or place the image in <code>public/uploads/</code> and use its path.</p>
+                <p class="field-hint">Uploaded images are stored in shared storage and visible to everyone (max 3 MB after compression). You can also use an image URL.</p>
               </div>
 
               <div class="field full">
@@ -207,15 +207,15 @@
         <!-- Movie list -->
         <section class="panel">
           <h2 class="panel-title">Movies on the Site</h2>
-          <p class="panel-sub"><span id="movieCount">0</span> movies in this browser's catalog. Use "Export movies.js" to publish changes.</p>
+          <p class="panel-sub"><span id="movieCount">0</span> items in the shared catalog (visible to all visitors).</p>
           <div id="listAlert"></div>
           <div class="form-actions" style="margin-bottom:16px;">
-            <button type="button" class="btn btn-primary btn-sm" id="exportBtn">Export movies.js</button>
+            <button type="button" class="btn btn-primary btn-sm" id="exportBtn">Export Backup</button>
             <button type="button" class="btn btn-ghost btn-sm" id="listImportBtn">Import movies.js</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="resetCatalogBtn">Reset to Default Catalog</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="resetCatalogBtn">Clear Shared Catalog</button>
           </div>
           <div class="admin-list" id="adminList"></div>
-          <p class="field-hint" style="margin-top:14px;">To make changes visible to everyone on Netlify: export <code>movies.js</code>, replace <code>public/data/movies.js</code> in your project, then redeploy. If you lose your local changes, import the exported <code>movies.js</code> here to restore them.</p>
+          <p class="field-hint" style="margin-top:14px;">Changes here are saved immediately to shared storage. Export a backup anytime; importing <code>movies.js</code> replaces the shared catalog with that file's contents.</p>
         </section>
         </div>
       </div>

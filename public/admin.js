@@ -37,32 +37,43 @@
     clearAlert('formAlert');
   }
 
+  var onlineStorage = true;
+
   function setLoggedIn(loggedIn) {
     $('loginPanel').hidden = loggedIn;
     $('dashboard').hidden = !loggedIn;
     $('logoutBtn').hidden = !loggedIn;
-    if (loggedIn) { loadMovies(); renderLocalStatus(); }
+    if (loggedIn) loadMovies();
   }
 
   function renderLocalStatus() {
-    var hasLocal = S.hasCustomCatalog();
-    var differs = hasLocal && JSON.stringify(S.getMovies()) !== JSON.stringify(window.MOVIEHUB_MOVIES || []);
-    $('localStatus').hidden = !differs;
+    $('localStatus').hidden = onlineStorage;
+    if (!onlineStorage) {
+      $('statusTitle').textContent = 'Shared storage unavailable';
+      $('statusText').textContent = 'Running in local-only mode (functions not reachable). Changes will stay in this browser until the site is served with Netlify Functions.';
+    }
   }
 
   // ----------------------------
   // Login (client-side passcode only)
   // ----------------------------
-  $('loginForm').addEventListener('submit', function (e) {
+  $('loginForm').addEventListener('submit', async function (e) {
     e.preventDefault();
     clearAlert('loginAlert');
     $('loginBtn').disabled = true;
-    $('loginBtn').textContent = 'Please wait...';
+    $('loginBtn').textContent = 'Checking...';
     try {
-      var ok = S.unlockAdmin($('password').value);
+      var passcode = $('password').value;
+      var ok = await S.verifyAdminPasscode(passcode);
       if (!ok) throw new Error('Incorrect passcode.');
+      S.setAdminPasscode(passcode);
+      S.unlockAdmin(passcode);
       $('password').value = '';
+      // Confirm we can reach shared storage
+      var check = await S.refreshCatalog();
+      onlineStorage = Boolean(check && check.online);
       setLoggedIn(true);
+      await loadMovies();
     } catch (err) {
       showAlert('loginAlert', 'error', err.message);
     } finally {
@@ -73,6 +84,7 @@
 
   $('logoutBtn').addEventListener('click', function () {
     S.lockAdmin();
+    S.clearAdminPasscode();
     setLoggedIn(false);
   });
 
@@ -152,8 +164,8 @@
   function normalizeHttpUrl(url, label) {
     var v = String(url || '').trim();
     if (!v) return '';
-    if (!/^https?:\/\//i.test(v) && !v.startsWith('uploads/')) {
-      throw new Error(label + ' must start with https:// (or be a local uploads/ path).');
+    if (!/^https?:\/\//i.test(v) && !v.startsWith('uploads/') && !v.startsWith('/.netlify/functions/media')) {
+      throw new Error(label + ' must start with https:// (or be a local uploads/ or uploaded image path).');
     }
     return v;
   }
@@ -359,10 +371,31 @@
       var trailerInfo = trailerRaw ? S.analyzeLink(trailerRaw) : null;
       if (trailerInfo && trailerInfo.error) throw new Error('Trailer: ' + trailerInfo.error);
 
-      var posterDataUrl = await readImageFile('posterFile', 'Cover');
-      var backdropDataUrl = await readImageFile('backdropFile', 'Backdrop');
+      var posterFileData = await readImageFile('posterFile', 'Cover');
+      var backdropFileData = await readImageFile('backdropFile', 'Backdrop');
       var posterUrl = normalizeHttpUrl($('poster').value, 'Poster URL');
       var backdropUrl = normalizeHttpUrl($('backdrop').value, 'Backdrop URL');
+      var posterValue = posterUrl || '';
+      var backdropValue = backdropUrl || '';
+      // Upload images to shared storage when the functions are available
+      if (posterFileData) {
+        try {
+          posterValue = await S.uploadImage(posterFileData, S.getAdminPasscode());
+          onlineStorage = true;
+        } catch (err) {
+          if (onlineStorage) throw new Error('Cover upload failed: ' + err.message);
+          posterValue = posterFileData; // local-only fallback
+        }
+      }
+      if (backdropFileData) {
+        try {
+          backdropValue = await S.uploadImage(backdropFileData, S.getAdminPasscode());
+          onlineStorage = true;
+        } catch (err) {
+          if (onlineStorage) throw new Error('Backdrop upload failed: ' + err.message);
+          backdropValue = backdropFileData; // local-only fallback
+        }
+      }
 
       var episodeCount = seasons.reduce(function (sum, s) { return sum + s.episodes.length; }, 0);
       var movie = {
@@ -373,8 +406,8 @@
         year: Number($('year').value) || new Date().getFullYear(),
         quality: $('quality').value,
         rating: Math.min(10, Math.max(0, Number($('rating').value) || 0)),
-        poster: posterDataUrl || posterUrl || '',
-        backdrop: backdropDataUrl || backdropUrl || '',
+        poster: posterValue,
+        backdrop: backdropValue,
         link: link,
         source: source,
         embedUrl: embedUrl,
@@ -392,16 +425,22 @@
         createdAt: new Date().toISOString()
       };
 
-      var movies = S.getMovies();
-      movies.unshift(movie);
-      if (!S.saveMovies(movies)) throw new Error('Could not save to this browser (localStorage is full or blocked).');
+      if (onlineStorage) {
+        await S.saveRemoteMovie(movie, S.getAdminPasscode());
+      } else {
+        var movies = S.getMovies();
+        movies.unshift(movie);
+        if (!S.saveMovies(movies)) throw new Error('Could not save to this browser (localStorage is full or blocked).');
+      }
 
       S.track('movie_add', movie.id, movie.source);
       resetForm();
       showAlert('formAlert', 'success', (isSeries
         ? 'TV Series "' + movie.title + '" (' + seasons.length + ' season' + (seasons.length > 1 ? 's' : '') + ', ' + episodeCount + ' episode' + (episodeCount > 1 ? 's' : '') + ')'
-        : 'Movie "' + movie.title + '"') + ' saved in this browser ONLY. Click "Export movies.js" and publish it so everyone can see it.');
-      loadMovies();
+        : 'Movie "' + movie.title + '"') + (onlineStorage
+          ? ' saved to shared storage — visible to everyone now.'
+          : ' saved in this browser ONLY (shared storage unavailable).'));
+      await loadMovies(false);
       renderLocalStatus();
     } catch (err) {
       showAlert('formAlert', 'error', err.message);
@@ -429,8 +468,15 @@
   // ----------------------------
   // List & delete
   // ----------------------------
-  function loadMovies() {
+  async function loadMovies(fetchRemote) {
     var list = $('adminList');
+    if (fetchRemote !== false && onlineStorage) {
+      try {
+        await S.refreshCatalog();
+      } catch (err) {
+        onlineStorage = false;
+      }
+    }
     var movies = S.getMovies();
     $('movieCount').textContent = String(movies.length);
     if (!movies.length) {
@@ -458,22 +504,33 @@
     }).join('');
   }
 
-  $('adminList').addEventListener('click', function (e) {
+  $('adminList').addEventListener('click', async function (e) {
     var btn = e.target.closest('[data-delete]');
     if (!btn) return;
     var id = btn.getAttribute('data-delete');
-    if (!window.confirm('Delete this item from this browser\'s catalog?')) return;
-    var movies = S.getMovies().filter(function (m) { return String(m.id) !== String(id); });
-    S.saveMovies(movies);
-    showAlert('listAlert', 'success', 'Deleted in this browser. Export movies.js to publish this change.');
-    loadMovies();
-    renderLocalStatus();
+    if (!window.confirm('Delete this item from the shared catalog for all visitors?')) return;
+    btn.disabled = true;
+    try {
+      if (onlineStorage) {
+        await S.deleteRemoteMovie(id, S.getAdminPasscode());
+      } else {
+        S.saveMovies(S.getMovies().filter(function (m) { return String(m.id) !== String(id); }));
+      }
+      showAlert('listAlert', 'success', onlineStorage
+        ? 'Deleted from shared storage for all visitors.'
+        : 'Deleted in this browser only (shared storage unavailable).');
+      await loadMovies(false);
+      renderLocalStatus();
+    } catch (err) {
+      showAlert('listAlert', 'error', 'Could not delete: ' + err.message);
+      btn.disabled = false;
+    }
   });
 
   function exportCatalog() {
     try {
       S.downloadCatalog();
-      showAlert('listAlert', 'success', 'Downloaded movies.js. Replace public/data/movies.js in your project and redeploy to publish the changes. Keep this file as a backup.');
+      showAlert('listAlert', 'success', 'Downloaded a movies.js backup of the current catalog. Keep this file safe.');
     } catch (err) {
       showAlert('listAlert', 'error', 'Could not export: ' + err.message);
     }
@@ -485,16 +542,20 @@
   $('statusImportBtn').addEventListener('click', importCatalog);
   $('listImportBtn').addEventListener('click', importCatalog);
 
-  $('importFile').addEventListener('change', function (e) {
+  $('importFile').addEventListener('change', async function (e) {
     var file = e.target.files && e.target.files[0];
     if (!file) return;
     var reader = new FileReader();
-    reader.onload = function () {
+    reader.onload = async function () {
       try {
         var list = S.parseCatalogFile(String(reader.result), file.name);
-        if (!S.saveMovies(list)) throw new Error('localStorage is full or blocked.');
-        showAlert('listAlert', 'success', 'Imported ' + list.length + ' item(s) from ' + file.name + '. Click "Export movies.js" to publish them.');
-        loadMovies();
+        if (onlineStorage) {
+          await S.putRemoteCatalog(list, S.getAdminPasscode());
+        } else if (!S.saveMovies(list)) {
+          throw new Error('localStorage is full or blocked.');
+        }
+        showAlert('listAlert', 'success', 'Imported ' + list.length + ' item(s) from ' + file.name + (onlineStorage ? ' into shared storage.' : ' in this browser.'));
+        await loadMovies(false);
         renderLocalStatus();
       } catch (err) {
         showAlert('listAlert', 'error', 'Could not import: ' + err.message);
@@ -504,17 +565,44 @@
     reader.readAsText(file);
   });
 
-  $('resetCatalogBtn').addEventListener('click', function () {
-    if (!window.confirm('Reset this browser\'s catalog back to the default movies.js file? Export movies.js first if you want to keep your local changes.')) return;
-    S.resetCatalog();
-    showAlert('listAlert', 'success', 'Catalog reset to the default file.');
-    loadMovies();
-    renderLocalStatus();
+  $('resetCatalogBtn').addEventListener('click', async function () {
+    if (!window.confirm('Clear the shared catalog for all visitors? Export a backup first if you want to keep your items.')) return;
+    try {
+      if (onlineStorage) {
+        await S.putRemoteCatalog([], S.getAdminPasscode());
+      } else {
+        S.resetCatalog();
+      }
+      showAlert('listAlert', 'success', onlineStorage
+        ? 'Shared catalog cleared for all visitors.'
+        : 'Catalog reset to the default file.');
+      await loadMovies(false);
+      renderLocalStatus();
+    } catch (err) {
+      showAlert('listAlert', 'error', 'Could not clear catalog: ' + err.message);
+    }
   });
 
   // ----------------------------
   // Init
   // ----------------------------
   setContentType();
-  setLoggedIn(S.isAdmin());
+  if (S.isAdmin()) {
+    onlineStorage = false;
+    setLoggedIn(true);
+    async function initSession() {
+      try {
+        await S.verifyAdminPasscode(S.getAdminPasscode());
+        var check = await S.refreshCatalog();
+        onlineStorage = Boolean(check && check.online);
+      } catch (err) {
+        onlineStorage = false;
+      }
+      await loadMovies();
+      renderLocalStatus();
+    }
+    initSession();
+  } else {
+    setLoggedIn(false);
+  }
 })();

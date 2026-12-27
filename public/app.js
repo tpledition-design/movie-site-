@@ -619,8 +619,9 @@
   // ----------------------------
   // Init (fully local — no fetch)
   // ----------------------------
-  function load() {
-    state.movies = S.getMovies();
+  async function load() {
+    const res = await S.refreshCatalog();
+    state.movies = res.movies;
     renderSlides();
     renderUserUi();
 

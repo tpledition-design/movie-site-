@@ -220,4 +220,5 @@
   });
 
   computeAndRender();
+  S.refreshCatalog().then(computeAndRender);
 })();

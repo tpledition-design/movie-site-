@@ -6,10 +6,13 @@ window.MovieHubStatic = (function () {
   'use strict';
 
   const CATALOG_KEY = 'moviehub_catalog';
+  const REMOTE_KEY = 'moviehub_remote_catalog';
   const FAV_KEY = 'moviehub_favorites';
   const PROFILE_KEY = 'moviehub_profile';
   const EVENTS_KEY = 'moviehub_events';
   const ADMIN_KEY = 'moviehub_admin_unlocked';
+  const ADMIN_PASS_KEY = 'moviehub_admin_pass';
+  const API_BASE = '/.netlify/functions';
 
   function readJson(key, fallback) {
     try {
@@ -42,13 +45,15 @@ window.MovieHubStatic = (function () {
 
   function isImageUrl(url) {
     const s = String(url || '').trim();
-    return /^(https?:\/\/|data:image\/|\.?\/?uploads\/)/i.test(s);
+    return /^(https?:\/\/|data:image\/|\.?\/?uploads\/|\/\.netlify\/functions\/media)/i.test(s);
   }
 
   // ----------------------------
   // Catalog (base file + local overrides)
   // ----------------------------
   function getMovies() {
+    const remote = readJson(REMOTE_KEY, null);
+    if (Array.isArray(remote)) return remote;
     const local = readJson(CATALOG_KEY, null);
     if (Array.isArray(local)) return local;
     return Array.isArray(window.MOVIEHUB_MOVIES) ? window.MOVIEHUB_MOVIES.slice() : [];
@@ -58,12 +63,22 @@ window.MovieHubStatic = (function () {
     return writeJson(CATALOG_KEY, Array.isArray(list) ? list : []);
   }
 
+  function setRemoteCatalog(list) {
+    if (!Array.isArray(list)) return false;
+    writeJson(CATALOG_KEY, list); // mirror as offline fallback
+    return writeJson(REMOTE_KEY, list);
+  }
+
   function hasCustomCatalog() {
     try { return localStorage.getItem(CATALOG_KEY) !== null; } catch (e) { return false; }
   }
 
   function resetCatalog() {
-    try { localStorage.removeItem(CATALOG_KEY); return true; } catch (e) { return false; }
+    try {
+      localStorage.removeItem(CATALOG_KEY);
+      localStorage.removeItem(REMOTE_KEY);
+      return true;
+    } catch (e) { return false; }
   }
 
   function makeId() {
@@ -276,8 +291,120 @@ window.MovieHubStatic = (function () {
     return result;
   }
 
+  // ----------------------------
+  // Shared storage (Netlify Functions + Netlify Blobs)
+  // ----------------------------
+  function getAdminPasscode() {
+    try { return sessionStorage.getItem(ADMIN_PASS_KEY) || ''; } catch (e) { return ''; }
+  }
+
+  function setAdminPasscode(passcode) {
+    try { sessionStorage.setItem(ADMIN_PASS_KEY, String(passcode || '')); } catch (e) { /* ignore */ }
+    return true;
+  }
+
+  function clearAdminPasscode() {
+    try { sessionStorage.removeItem(ADMIN_PASS_KEY); } catch (e) { /* ignore */ }
+  }
+
+  async function api(path, options) {
+    const opts = Object.assign({ cache: 'no-store' }, options || {});
+    const headers = Object.assign({}, opts.headers || {});
+    const pass = getAdminPasscode();
+    if (pass) headers['x-admin-passcode'] = pass;
+    opts.headers = headers;
+    const res = await fetch(API_BASE + path, opts);
+    let data;
+    try { data = await res.json(); } catch (e) { data = {}; }
+    if (!res.ok) throw new Error(data.error || ('Storage request failed (' + res.status + ').'));
+    return data;
+  }
+
+  async function refreshCatalog() {
+    try {
+      let data = await api('/catalog');
+      // Netlify Blobs can take a couple of seconds to propagate between
+      // function instances; retry briefly if the response looks stale-empty.
+      if (Array.isArray(data.movies) && !data.movies.length && readJson(REMOTE_KEY, []).length) {
+        for (let i = 0; i < 3; i++) {
+          await new Promise((r) => setTimeout(r, 700));
+          data = await api('/catalog');
+          if (data.movies && data.movies.length) break;
+        }
+      }
+      if (Array.isArray(data.movies)) {
+        setRemoteCatalog(data.movies);
+        return { movies: data.movies, online: true };
+      }
+    } catch (e) { /* fall back to local cache */ }
+    return { movies: getMovies(), online: false };
+  }
+
+  async function verifyAdminPasscode(passcode) {
+    try {
+      await api('/catalog', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-passcode': String(passcode || '') },
+        body: JSON.stringify({ action: 'verify' })
+      });
+      return true;
+    } catch (err) {
+      if (err && err.message === 'Incorrect admin passcode.') return false;
+      // Functions unavailable (e.g. opened as plain local file): optional local dev passcode only
+      return Boolean(window.MOVIEHUB_ADMIN_PASSCODE) && String(passcode) === window.MOVIEHUB_ADMIN_PASSCODE;
+    }
+  }
+
+  async function saveRemoteMovie(movie, passcode) {
+    const data = await api('/catalog', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-admin-passcode': String(passcode || getAdminPasscode())
+      },
+      body: JSON.stringify({ movie: movie })
+    });
+    setRemoteCatalog(data.movies);
+    return data.movies;
+  }
+
+  async function deleteRemoteMovie(id, passcode) {
+    const data = await api('/catalog?id=' + encodeURIComponent(id), {
+      method: 'DELETE',
+      headers: { 'x-admin-passcode': String(passcode || getAdminPasscode()) }
+    });
+    setRemoteCatalog(data.movies);
+    return data.movies;
+  }
+
+  async function putRemoteCatalog(movies, passcode) {
+    const data = await api('/catalog', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-admin-passcode': String(passcode || getAdminPasscode())
+      },
+      body: JSON.stringify({ movies: Array.isArray(movies) ? movies : [] })
+    });
+    setRemoteCatalog(data.movies);
+    return data.movies;
+  }
+
+  async function uploadImage(dataUrl, passcode) {
+    const data = await api('/media', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-admin-passcode': String(passcode || getAdminPasscode())
+      },
+      body: JSON.stringify({ dataUrl: dataUrl })
+    });
+    return data.url;
+  }
+
   return {
     CATALOG_KEY: CATALOG_KEY,
+    REMOTE_KEY: REMOTE_KEY,
     FAV_KEY: FAV_KEY,
     PROFILE_KEY: PROFILE_KEY,
     EVENTS_KEY: EVENTS_KEY,
@@ -290,6 +417,16 @@ window.MovieHubStatic = (function () {
     makeId: makeId,
     downloadCatalog: downloadCatalog,
     parseCatalogFile: parseCatalogFile,
+    setRemoteCatalog: setRemoteCatalog,
+    getAdminPasscode: getAdminPasscode,
+    setAdminPasscode: setAdminPasscode,
+    clearAdminPasscode: clearAdminPasscode,
+    refreshCatalog: refreshCatalog,
+    verifyAdminPasscode: verifyAdminPasscode,
+    saveRemoteMovie: saveRemoteMovie,
+    deleteRemoteMovie: deleteRemoteMovie,
+    putRemoteCatalog: putRemoteCatalog,
+    uploadImage: uploadImage,
     getFavorites: getFavorites,
     isFavorite: isFavorite,
     toggleFavorite: toggleFavorite,
