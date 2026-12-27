@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Account — MovieHub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="index.html" aria-label="MovieHub home">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2" y="4" width="20" height="16" rx="3" fill="currentColor" opacity="0.18"/>
+            <path d="M7 4v16M17 4v16M2 9h5M2 15h5M17 9h5M17 15h5" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M10 9.5l4 2.5-4 2.5v-5z" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="brand-name">Movie<span class="accent">Hub</span></span>
+      </a>
+      <div class="nav-actions">
+        <a href="index.html" class="btn btn-ghost btn-sm">View Site</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <div class="container">
+      <div class="admin-header">
+        <div>
+          <p class="section-kicker">Account</p>
+          <h1 class="section-title" id="pageTitle">Log In or Sign Up</h1>
+          <p class="section-note" style="padding:0;margin-top:8px;">Static site mode: your account is saved only in this browser (no server).</p>
+        </div>
+      </div>
+
+      <!-- Auth forms -->
+      <section class="panel login-card" id="authPanel">
+        <div class="auth-tabs" role="tablist">
+          <button class="auth-tab active" data-tab="login" role="tab" aria-selected="true">Log In</button>
+          <button class="auth-tab" data-tab="register" role="tab" aria-selected="false">Sign Up</button>
+        </div>
+        <div id="authAlert"></div>
+
+        <form id="loginForm">
+          <div class="field">
+            <label for="loginEmail">Email</label>
+            <input type="email" id="loginEmail" autocomplete="email" required placeholder="name@example.com" />
+          </div>
+          <div class="field" style="margin-top:14px;">
+            <label for="loginPassword">Password</label>
+            <input type="password" id="loginPassword" autocomplete="current-password" required placeholder="Your password" />
+          </div>
+          <p class="field-hint">This is a local browser login for this static site (no real server account).</p>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Log In</button>
+          </div>
+        </form>
+
+        <form id="registerForm" hidden>
+          <div class="field">
+            <label for="regName">Your Name</label>
+            <input type="text" id="regName" autocomplete="name" required placeholder="e.g. Aline" maxlength="60" />
+          </div>
+          <div class="field" style="margin-top:14px;">
+            <label for="regEmail">Email</label>
+            <input type="email" id="regEmail" autocomplete="email" required placeholder="name@example.com" />
+          </div>
+          <div class="field" style="margin-top:14px;">
+            <label for="regPassword">Password (6+ characters)</label>
+            <input type="password" id="regPassword" autocomplete="new-password" required minlength="6" placeholder="New password" />
+          </div>
+          <p class="field-hint">This creates a local profile in this browser only.</p>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Create Account</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Dashboard -->
+      <div class="admin-layout" id="accountDashboard" hidden>
+        <section class="panel">
+          <h2 class="panel-title">Account Details</h2>
+          <p class="panel-sub" id="profileSub"></p>
+          <div id="profileAlert"></div>
+
+          <div class="profile-header">
+            <div class="avatar" id="avatar">?</div>
+            <div>
+              <div class="profile-name" id="profileName"></div>
+              <div class="profile-email" id="profileEmail"></div>
+              <div class="slide-badges" style="margin-top:10px;margin-bottom:0;" id="profileBadges"></div>
+            </div>
+          </div>
+
+          <form id="profileForm" style="margin-top:24px;">
+            <div class="field">
+              <label for="editName">Display Name</label>
+              <input type="text" id="editName" maxlength="60" required />
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Save Name</button>
+              <button type="button" class="btn btn-ghost" id="logoutBtn">Log Out</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-title">Favorite Movies (<span id="favCount">0</span>)</h2>
+          <p class="panel-sub">Click the heart on any movie to save it here.</p>
+          <div class="movie-grid fav-grid" id="favGrid"></div>
+          <p class="field-hint" id="favEmpty" hidden>No favorites yet. Browse the site and click ♥ on movies you like.</p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script src="shared.js"></script>
+  <script src="data/movies.js"></script>
+  <script src="account.js"></script>
+</body>
+</html>

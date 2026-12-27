@@ -1,0 +1,5 @@
+# Node / logs (not needed for static site, but safe to ignore)
+node_modules/
+*.log
+.DS_Store
+Thumbs.db

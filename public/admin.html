@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — MovieHub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="index.html" aria-label="MovieHub home">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2" y="4" width="20" height="16" rx="3" fill="currentColor" opacity="0.18"/>
+            <path d="M7 4v16M17 4v16M2 9h5M2 15h5M17 9h5M17 15h5" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M10 9.5l4 2.5-4 2.5v-5z" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="brand-name">Movie<span class="accent">Hub</span></span>
+      </a>
+      <div class="nav-actions">
+        <a href="analytics.html" class="btn btn-ghost btn-sm">Analytics</a>
+        <a href="index.html" class="btn btn-ghost btn-sm">View Site</a>
+        <button class="btn btn-ghost btn-sm" id="logoutBtn" hidden>Lock Admin</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-main">
+    <div class="container">
+      <div class="admin-header">
+        <div>
+          <p class="section-kicker">Management</p>
+          <h1 class="section-title">Admin Panel</h1>
+          <p class="section-note" style="padding:0;margin-top:8px;">Static mode (no API/server). Add movies here, then export <code>movies.js</code> and publish it with your site so everyone sees the changes.</p>
+        </div>
+      </div>
+
+      <!-- Login -->
+      <div class="panel login-card" id="loginPanel">
+        <h2 class="panel-title">Admin Access</h2>
+        <p class="panel-sub">Enter the admin passcode to manage movies on this device.</p>
+        <div id="loginAlert"></div>
+        <form id="loginForm">
+          <div class="field">
+            <label for="password">Passcode</label>
+            <input type="password" id="password" name="password" autocomplete="current-password" required placeholder="Admin passcode" />
+            <p class="field-hint">This is a simple client-side passcode (set in <code>public/admin-config.js</code>). It is not real server security.</p>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="loginBtn">Unlock</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Dashboard -->
+      <div class="admin-layout" id="dashboard" hidden>
+        <!-- Add movie form -->
+        <section class="panel">
+          <h2 class="panel-title">Add Movie</h2>
+          <p class="panel-sub">Paste a movie link. The page detects Google Drive, Mega, YouTube, etc. Changes are saved in this browser.</p>
+          <div id="formAlert"></div>
+
+          <form id="movieForm" novalidate>
+            <div class="form-grid">
+              <div class="field full">
+                <label for="title">Movie Title *</label>
+                <input type="text" id="title" name="title" required placeholder="e.g. The Last Horizon" maxlength="160" />
+              </div>
+
+              <div class="field full">
+                <label for="description">Description</label>
+                <textarea id="description" name="description" placeholder="Write a short description of the movie..." maxlength="2000"></textarea>
+              </div>
+
+              <div class="field">
+                <label for="genre">Genre</label>
+                <select id="genre" name="genre">
+                  <option value="Action">Action</option>
+                  <option value="Drama">Drama</option>
+                  <option value="Comedy">Comedy</option>
+                  <option value="Animation">Animation</option>
+                  <option value="Sci-Fi">Sci-Fi</option>
+                  <option value="Thriller">Thriller</option>
+                  <option value="Horror">Horror</option>
+                  <option value="Romance">Romance</option>
+                  <option value="Documentary">Documentary</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="year">Year</label>
+                <input type="number" id="year" name="year" min="1900" max="2100" value="2026" />
+              </div>
+
+              <div class="field">
+                <label for="quality">Quality</label>
+                <select id="quality" name="quality">
+                  <option value="HD">HD</option>
+                  <option value="Full HD">Full HD</option>
+                  <option value="4K">4K</option>
+                  <option value="CAM">CAM</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="rating">Rating (0-10)</label>
+                <input type="number" id="rating" name="rating" min="0" max="10" step="0.1" value="7.5" />
+              </div>
+
+              <div class="field full">
+                <label for="link">Movie Link * (Google Drive / Mega / YouTube / Direct)</label>
+                <input type="url" id="link" name="link" required placeholder="https://drive.google.com/file/d/... or https://mega.nz/..." />
+                <p class="field-hint">Paste the full link. Google Drive files are previewed in the site; Mega opens in a new tab.</p>
+                <div class="link-preview" id="linkPreview" aria-live="polite"></div>
+              </div>
+
+              <div class="field full">
+                <label for="trailerLink">Trailer (optional) — YouTube / Drive / direct video</label>
+                <input type="url" id="trailerLink" name="trailerLink" placeholder="https://www.youtube.com/watch?v=... or another trailer link" />
+                <p class="field-hint">If provided, viewers will see a "Watch Trailer" button in the movie popup before unlocking the full movie.</p>
+                <div class="link-preview" id="trailerPreview" aria-live="polite"></div>
+              </div>
+
+              <div class="field full">
+                <label for="poster">Cover / Poster URL (cover image, optional)</label>
+                <input type="url" id="poster" name="poster" placeholder="https://... (cover image)" />
+              </div>
+
+              <div class="field full">
+                <label for="posterFile">Or upload cover (optional)</label>
+                <div class="field-file">
+                  <input type="file" id="posterFile" accept="image/png,image/jpeg,image/webp,image/gif" />
+                </div>
+                <p class="field-hint">Uploaded images are saved inside this browser's local data. For a public site, prefer an image URL or place the image in <code>public/uploads/</code> and use its path.</p>
+              </div>
+
+              <div class="field full">
+                <label for="backdrop">Backdrop URL (large slideshow image, optional)</label>
+                <input type="url" id="backdrop" name="backdrop" placeholder="https://... (large slideshow image)" />
+              </div>
+
+              <div class="field full">
+                <label for="backdropFile">Or upload backdrop (optional)</label>
+                <div class="field-file">
+                  <input type="file" id="backdropFile" accept="image/png,image/jpeg,image/webp,image/gif" />
+                </div>
+                <p class="field-hint">The backdrop is used in the slideshow. If left empty, the cover/poster is used.</p>
+              </div>
+
+              <div class="field full">
+                <label class="checkbox-row">
+                  <input type="checkbox" id="featured" name="featured" checked />
+                  <span>Show in slideshow (featured)</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="saveBtn">Save Movie</button>
+              <button type="button" class="btn btn-ghost" id="resetBtn">Reset Form</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Movie list -->
+        <section class="panel">
+          <h2 class="panel-title">Movies on the Site</h2>
+          <p class="panel-sub"><span id="movieCount">0</span> movies in this browser's catalog. Use "Export movies.js" to publish changes.</p>
+          <div id="listAlert"></div>
+          <div class="form-actions" style="margin-bottom:16px;">
+            <button type="button" class="btn btn-primary btn-sm" id="exportBtn">Export movies.js</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="resetCatalogBtn">Reset to Default Catalog</button>
+          </div>
+          <div class="admin-list" id="adminList"></div>
+          <p class="field-hint" style="margin-top:14px;">To make changes visible to everyone on Netlify: export <code>movies.js</code>, replace <code>public/data/movies.js</code> in your project, then redeploy.</p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script src="shared.js"></script>
+  <script src="data/movies.js"></script>
+  <script src="admin-config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

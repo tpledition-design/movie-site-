@@ -1,0 +1,306 @@
+/**
+ * MovieHub static helpers — no API, no server, no database.
+ * All data lives in data/movies.js (default catalog) and this browser's localStorage.
+ */
+window.MovieHubStatic = (function () {
+  'use strict';
+
+  const CATALOG_KEY = 'moviehub_catalog';
+  const FAV_KEY = 'moviehub_favorites';
+  const PROFILE_KEY = 'moviehub_profile';
+  const EVENTS_KEY = 'moviehub_events';
+  const ADMIN_KEY = 'moviehub_admin_unlocked';
+
+  function readJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      const val = JSON.parse(raw);
+      return val == null ? fallback : val;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  function writeJson(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function isImageUrl(url) {
+    const s = String(url || '').trim();
+    return /^(https?:\/\/|data:image\/|\.?\/?uploads\/)/i.test(s);
+  }
+
+  // ----------------------------
+  // Catalog (base file + local overrides)
+  // ----------------------------
+  function getMovies() {
+    const local = readJson(CATALOG_KEY, null);
+    if (Array.isArray(local)) return local;
+    return Array.isArray(window.MOVIEHUB_MOVIES) ? window.MOVIEHUB_MOVIES.slice() : [];
+  }
+
+  function saveMovies(list) {
+    return writeJson(CATALOG_KEY, Array.isArray(list) ? list : []);
+  }
+
+  function hasCustomCatalog() {
+    try { return localStorage.getItem(CATALOG_KEY) !== null; } catch (e) { return false; }
+  }
+
+  function resetCatalog() {
+    try { localStorage.removeItem(CATALOG_KEY); return true; } catch (e) { return false; }
+  }
+
+  function makeId() {
+    return 'm_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  function downloadCatalog() {
+    const movies = getMovies();
+    const content =
+      '/**\n' +
+      ' * MovieHub movie catalog (static site - no API required).\n' +
+      ' * Generated ' + new Date().toISOString() + '\n' +
+      ' */\n' +
+      'window.MOVIEHUB_MOVIES = ' + JSON.stringify(movies, null, 2) + ';\n';
+    const blob = new Blob([content], { type: 'application/javascript;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'movies.js';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function parseCatalogFile(text, fileName) {
+    if (/\.js$/i.test(fileName || '')) {
+      const sandbox = { window: {} };
+      const fn = new Function('window', text.replace(/^\uFEFF/, ''));
+      fn(sandbox.window);
+      const list = sandbox.window.MOVIEHUB_MOVIES;
+      if (!Array.isArray(list)) throw new Error('The file does not contain window.MOVIEHUB_MOVIES.');
+      return list;
+    }
+    const parsed = JSON.parse(text.replace(/^\uFEFF/, ''));
+    if (Array.isArray(parsed)) return parsed;
+    if (parsed && Array.isArray(parsed.movies)) return parsed.movies;
+    throw new Error('The file does not contain a movie list.');
+  }
+
+  // ----------------------------
+  // Favorites & local profile
+  // ----------------------------
+  function getFavorites() {
+    const favs = readJson(FAV_KEY, []);
+    return Array.isArray(favs) ? favs : [];
+  }
+
+  function isFavorite(id) {
+    return getFavorites().indexOf(id) !== -1;
+  }
+
+  function toggleFavorite(id) {
+    const favs = getFavorites();
+    const idx = favs.indexOf(id);
+    let added;
+    if (idx === -1) { favs.push(id); added = true; }
+    else { favs.splice(idx, 1); added = false; }
+    writeJson(FAV_KEY, favs);
+    return added;
+  }
+
+  function getProfile() {
+    const p = readJson(PROFILE_KEY, null);
+    const profile = p && typeof p === 'object' ? p : {};
+    return {
+      name: String(profile.name || '').trim(),
+      email: String(profile.email || '').trim().toLowerCase(),
+      loggedIn: Boolean(profile.loggedIn && profile.email),
+      createdAt: profile.createdAt || new Date().toISOString()
+    };
+  }
+
+  function logout() {
+    const p = getProfile();
+    p.loggedIn = false;
+    return setProfile(p);
+  }
+
+  function setProfile(profile) {
+    return writeJson(PROFILE_KEY, profile);
+  }
+
+  // ----------------------------
+  // Local analytics (this browser only)
+  // ----------------------------
+  function getEvents() {
+    const ev = readJson(EVENTS_KEY, []);
+    return Array.isArray(ev) ? ev : [];
+  }
+
+  function track(event, movieId, source, meta) {
+    try {
+      const events = getEvents();
+      events.push({
+        type: String(event || ''),
+        movieId: movieId || null,
+        source: source || null,
+        meta: meta || null,
+        created_at: new Date().toISOString()
+      });
+      // Keep the most recent 1000 events
+      if (events.length > 1000) events.splice(0, events.length - 1000);
+      writeJson(EVENTS_KEY, events);
+    } catch (e) { /* analytics should never break the UI */ }
+  }
+
+  // ----------------------------
+  // Admin passcode (client-side lock only)
+  // ----------------------------
+  function unlockAdmin(passcode) {
+    const expected = window.MOVIEHUB_ADMIN_PASSCODE || '';
+    if (!expected || String(passcode) !== expected) return false;
+    try { sessionStorage.setItem(ADMIN_KEY, '1'); } catch (e) { /* ignore */ }
+    return true;
+  }
+
+  function isAdmin() {
+    try { return sessionStorage.getItem(ADMIN_KEY) === '1'; } catch (e) { return false; }
+  }
+
+  function lockAdmin() {
+    try { sessionStorage.removeItem(ADMIN_KEY); } catch (e) { /* ignore */ }
+  }
+
+  // ----------------------------
+  // Client-side link analysis (port of the old /api/analyze-link logic)
+  // ----------------------------
+  function analyzeLink(input) {
+    let parsed;
+    try {
+      parsed = new URL(String(input || '').trim());
+    } catch (e) {
+      return { error: 'Invalid link (e.g. https://drive.google.com/...).' };
+    }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return { error: 'Link must start with http:// or https://.' };
+    }
+
+    const host = parsed.hostname.toLowerCase();
+    const url = parsed.toString();
+    const result = {
+      link: url,
+      source: 'Direct Link',
+      embedUrl: null,
+      embedType: 'external',
+      requiresNewTab: true
+    };
+
+    // Google Drive
+    if (host === 'drive.google.com' || host.endsWith('.drive.google.com')) {
+      result.source = 'Google Drive';
+      const fileMatch = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+      const openIdMatch = url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      const fileId = fileMatch ? fileMatch[1] : (openIdMatch ? openIdMatch[1] : null);
+      if (fileId) {
+        result.fileId = fileId;
+        result.embedUrl = 'https://drive.google.com/file/d/' + fileId + '/preview';
+        result.embedType = 'iframe';
+        result.requiresNewTab = false;
+      }
+      return result;
+    }
+
+    // Mega (blocks iframe embedding)
+    if (host === 'mega.nz' || host.endsWith('.mega.nz')) {
+      result.source = 'Mega';
+      return result;
+    }
+
+    // YouTube
+    if (host === 'youtube.com' || host === 'www.youtube.com' || host === 'm.youtube.com' || host === 'youtu.be') {
+      result.source = 'YouTube';
+      let videoId = null;
+      if (host === 'youtu.be') {
+        videoId = parsed.pathname.replace(/^\//, '').split('/')[0];
+      } else if (parsed.pathname === '/watch') {
+        videoId = parsed.searchParams.get('v');
+      } else if (parsed.pathname.startsWith('/embed/') || parsed.pathname.startsWith('/shorts/')) {
+        videoId = parsed.pathname.split('/')[2];
+      }
+      if (videoId && /^[a-zA-Z0-9_-]+$/.test(videoId)) {
+        result.embedUrl = 'https://www.youtube.com/embed/' + videoId;
+        result.embedType = 'iframe';
+        result.requiresNewTab = false;
+      }
+      return result;
+    }
+
+    // Vimeo
+    if (host === 'vimeo.com' || host === 'www.vimeo.com') {
+      result.source = 'Vimeo';
+      const idMatch = parsed.pathname.match(/\/(\d+)/);
+      if (idMatch) {
+        result.embedUrl = 'https://player.vimeo.com/video/' + idMatch[1];
+        result.embedType = 'iframe';
+        result.requiresNewTab = false;
+      }
+      return result;
+    }
+
+    // Direct video file
+    if (/\.(mp4|webm|ogg|m4v)$/i.test(parsed.pathname)) {
+      result.source = 'Direct Video';
+      result.embedUrl = url;
+      result.embedType = 'video';
+      result.requiresNewTab = false;
+    }
+
+    return result;
+  }
+
+  return {
+    CATALOG_KEY: CATALOG_KEY,
+    FAV_KEY: FAV_KEY,
+    PROFILE_KEY: PROFILE_KEY,
+    EVENTS_KEY: EVENTS_KEY,
+    escapeHtml: escapeHtml,
+    isImageUrl: isImageUrl,
+    getMovies: getMovies,
+    saveMovies: saveMovies,
+    hasCustomCatalog: hasCustomCatalog,
+    resetCatalog: resetCatalog,
+    makeId: makeId,
+    downloadCatalog: downloadCatalog,
+    parseCatalogFile: parseCatalogFile,
+    getFavorites: getFavorites,
+    isFavorite: isFavorite,
+    toggleFavorite: toggleFavorite,
+    getProfile: getProfile,
+    setProfile: setProfile,
+    logout: logout,
+    getEvents: getEvents,
+    track: track,
+    unlockAdmin: unlockAdmin,
+    isAdmin: isAdmin,
+    lockAdmin: lockAdmin,
+    analyzeLink: analyzeLink
+  };
+})();
