@@ -64,14 +64,22 @@
       <div class="admin-layout" id="dashboard" hidden>
         <!-- Add movie form -->
         <section class="panel">
-          <h2 class="panel-title">Add Movie</h2>
-          <p class="panel-sub">Paste a movie link. The page detects Google Drive, Mega, YouTube, etc. Changes are saved in this browser.</p>
+          <h2 class="panel-title">Add Movie or TV Series</h2>
+          <p class="panel-sub">Paste a movie link, or choose TV Series to add seasons and many episodes. Google Drive, Mega, YouTube and direct links are detected automatically. Changes are saved in this browser.</p>
           <div id="formAlert"></div>
 
           <form id="movieForm" novalidate>
             <div class="form-grid">
               <div class="field full">
-                <label for="title">Movie Title *</label>
+                <label for="contentType">Content Type</label>
+                <select id="contentType" name="contentType">
+                  <option value="movie">Movie (single link)</option>
+                  <option value="series">TV Series (seasons &amp; episodes)</option>
+                </select>
+              </div>
+
+              <div class="field full">
+                <label for="title">Title *</label>
                 <input type="text" id="title" name="title" required placeholder="e.g. The Last Horizon" maxlength="160" />
               </div>
 
@@ -115,11 +123,23 @@
                 <input type="number" id="rating" name="rating" min="0" max="10" step="0.1" value="7.5" />
               </div>
 
-              <div class="field full">
+              <div class="field full" id="movieLinkField">
                 <label for="link">Movie Link * (Google Drive / Mega / YouTube / Direct)</label>
-                <input type="url" id="link" name="link" required placeholder="https://drive.google.com/file/d/... or https://mega.nz/..." />
+                <input type="url" id="link" name="link" placeholder="https://drive.google.com/file/d/... or https://mega.nz/..." />
                 <p class="field-hint">Paste the full link. Google Drive files are previewed in the site; Mega opens in a new tab.</p>
                 <div class="link-preview" id="linkPreview" aria-live="polite"></div>
+              </div>
+
+              <!-- Seasons & Episodes builder (shown for TV Series) -->
+              <div class="field full season-builder" id="seriesBuilder" hidden>
+                <div class="season-builder-head">
+                  <div>
+                    <label>Seasons &amp; Episodes *</label>
+                    <p class="field-hint">Add as many seasons and episodes as you need. Paste multiple episode links at once to save time.</p>
+                  </div>
+                  <button type="button" class="btn btn-ghost btn-sm" id="addSeasonBtn">+ Add Season</button>
+                </div>
+                <div id="seasonsContainer"></div>
               </div>
 
               <div class="field full">
@@ -165,6 +185,7 @@
 
             <div class="form-actions">
               <button type="submit" class="btn btn-primary" id="saveBtn">Save Movie</button>
+
               <button type="button" class="btn btn-ghost" id="resetBtn">Reset Form</button>
             </div>
           </form>

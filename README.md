@@ -10,7 +10,8 @@ You can host it directly on **Netlify** (or GitHub Pages / any static host).
 - Supports **Google Drive, Mega, YouTube, Vimeo, and direct .mp4** links (Google Drive/YouTube/Vimeo can be embedded when possible).
 - **Two images per movie**: Cover/Poster (cards + popup) and Backdrop (slideshow).
 - **Favorites** saved in the browser (localStorage) — no account/server.
-- **Admin panel** (local passcode) to add/delete movies in the browser and **export `movies.js`** for publishing.
+- **TV Series support**: add multiple seasons and many episodes (including bulk paste of episode links, one per line); viewers choose a season and episode in the popup.
+- **Admin panel** (local passcode) to add/delete movies or series in the browser and **export `movies.js`** for publishing.
 - **Local analytics** (this browser only): views, unlocks, link clicks, top movies, recent activity.
 
 ## How it works (important)
@@ -45,11 +46,24 @@ Pages:
 
 ## Add a movie
 1. Open `admin.html` and unlock with the passcode.
-2. Fill in title/description/genre/year/quality/rating.
-3. Paste the **Movie Link** (Google Drive / Mega / YouTube / direct). The page detects the source automatically.
-4. (Optional) Add a trailer link and cover/backdrop images (URL or upload).
-5. Click **Save Movie**.
-6. Click **Export movies.js** and replace `public/data/movies.js` in your project, then redeploy.
+2. Choose **Movie (single link)** as the Content Type.
+3. Fill in title/description/genre/year/quality/rating.
+4. Paste the **Movie Link** (Google Drive / Mega / YouTube / direct). The page detects the source automatically.
+5. (Optional) Add a trailer link and cover/backdrop images (URL or upload).
+6. Click **Save Movie**.
+7. Click **Export movies.js** and replace `public/data/movies.js` in your project, then redeploy.
+
+## Add a TV Series with many episodes
+1. Open `admin.html` and unlock with the passcode.
+2. Choose **TV Series (seasons & episodes)** as the Content Type.
+3. Fill in the title, description, genre, poster/backdrop, etc. (the single Movie Link field is hidden).
+4. Click **+ Add Season** for each season, and name the season if you like.
+5. In each season:
+   - Click **+ Add Episode** to add one episode (episode title + link), or
+   - Click **Paste Multiple Links** and paste many episode links (one per line) → **Add These Episodes**. Each line becomes a new episode.
+6. Click **Save TV Series**, then **Export movies.js** → replace `public/data/movies.js` → redeploy.
+
+On the site, series show a **SERIES** badge. Opening one shows season tabs and an episode list; clicking an episode unlocks and plays it (or opens its link in a new tab for Mega/direct links).
 
 ### Link tips
 - Google Drive: `https://drive.google.com/file/d/FILE_ID/view` (make sure the file is shared).

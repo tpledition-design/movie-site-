@@ -26,5 +26,45 @@
  *   "trailerEmbedType": null,
  *   "createdAt": "2026-12-27T00:00:00.000Z"
  * }
+ *
+ * Example TV Series object (multiple seasons and episodes):
+ * {
+ *   "id": "my-series-1",
+ *   "title": "My Series Title",
+ *   "description": "Short description",
+ *   "genre": "Drama",
+ *   "year": 2026,
+ *   "quality": "HD",
+ *   "rating": 8.5,
+ *   "poster": "https://...",
+ *   "backdrop": "https://...",
+ *   "isSeries": true,
+ *   "seasonCount": 1,
+ *   "episodeCount": 2,
+ *   "seasons": [
+ *     {
+ *       "season": 1,
+ *       "name": "Season 1",
+ *       "episodes": [
+ *         {
+ *           "number": 1,
+ *           "title": "Episode 1",
+ *           "link": "https://drive.google.com/file/d/FILE_ID_EP1/view",
+ *           "source": "Google Drive",
+ *           "embedUrl": "https://drive.google.com/file/d/FILE_ID_EP1/preview",
+ *           "embedType": "iframe",
+ *           "requiresNewTab": false
+ *         }
+ *       ]
+ *     }
+ *   ],
+ *   "link": "https://drive.google.com/file/d/FILE_ID_EP1/view",
+ *   "source": "Google Drive",
+ *   "embedUrl": "https://drive.google.com/file/d/FILE_ID_EP1/preview",
+ *   "embedType": "iframe",
+ *   "requiresNewTab": false,
+ *   "featured": true,
+ *   "createdAt": "2026-12-27T00:00:00.000Z"
+ * }
  */
 window.MOVIEHUB_MOVIES = [];

@@ -18,6 +18,8 @@
     slideMovies: [],
     slideTimer: null,
     currentMovie: null,
+    activeItem: null,
+    selectedSeason: 0,
     unlockTimer: null,
     lastFocused: null
   };
@@ -64,15 +66,25 @@
     return S.isFavorite(movieId);
   }
 
+  function isSeries(movie) {
+    return Boolean(movie && movie.isSeries && Array.isArray(movie.seasons) && movie.seasons.length);
+  }
+
+  function episodeTotal(movie) {
+    if (!isSeries(movie)) return 0;
+    return movie.seasons.reduce(function (sum, s) { return sum + ((s.episodes || []).length); }, 0);
+  }
+
   function movieCardMarkup(movie) {
     const fav = isFavorite(movie.id);
+    const series = isSeries(movie);
     return (
       '<article class="movie-card" data-id="' + escapeHtml(movie.id) + '" tabindex="0" role="button" aria-label="View ' + escapeHtml(movie.title) + '">' +
         '<div class="movie-poster">' +
           posterMarkup(movie) +
           '<div class="poster-overlay" aria-hidden="true"></div>' +
           '<div class="movie-badges">' +
-            (isNew(movie) ? '<span class="movie-new-badge">New</span>' : '<span></span>') +
+            (series ? '<span class="movie-series-badge">SERIES</span>' : (isNew(movie) ? '<span class="movie-new-badge">New</span>' : '<span></span>')) +
             '<span style="display:inline-flex;gap:6px;align-items:flex-start;">' +
               '<span class="movie-rating-badge">' + starIcon() + ' ' + Number(movie.rating || 0).toFixed(1) + '</span>' +
               '<button class="card-fav-btn' + (fav ? ' active' : '') + '" data-fav="' + escapeHtml(movie.id) + '" aria-label="Add to favorites" aria-pressed="' + fav + '">' + (fav ? '♥' : '♡') + '</button>' +
@@ -80,10 +92,10 @@
           '</div>' +
         '</div>' +
         '<div class="movie-card-body">' +
-          '<p class="movie-genre">' + escapeHtml(movie.genre || 'Film') + '</p>' +
+          '<p class="movie-genre">' + escapeHtml(movie.genre || 'Film') + (series ? ' · ' + movie.seasons.length + ' Season' + (movie.seasons.length > 1 ? 's' : '') : '') + '</p>' +
           '<h3 class="movie-title">' + escapeHtml(movie.title) + '</h3>' +
           '<div class="movie-meta"><span>' + escapeHtml(movie.year) + '</span>' +
-            '<span class="meta-dot" aria-hidden="true"></span><span>' + escapeHtml(movie.quality || 'HD') + '</span></div>' +
+            '<span class="meta-dot" aria-hidden="true"></span><span>' + (series ? episodeTotal(movie) + ' Episodes' : escapeHtml(movie.quality || 'HD')) + '</span></div>' +
           '<div class="movie-source"><span class="source-dot" aria-hidden="true"></span>' + escapeHtml(movie.source || 'Link') + '</div>' +
         '</div>' +
       '</article>'
@@ -131,7 +143,7 @@
 
     $('slideCopy').innerHTML =
       '<div class="slide-badges">' +
-        '<span class="badge badge-new">New</span>' +
+        (isSeries(movie) ? '<span class="badge badge-new">TV Series</span>' : '<span class="badge badge-new">New</span>') +
         '<span class="badge">' + escapeHtml(movie.genre) + '</span>' +
         '<span class="badge badge-source">' + escapeHtml(movie.source || 'Link') + '</span>' +
       '</div>' +
@@ -143,7 +155,7 @@
         '<span class="meta-dot" aria-hidden="true"></span><span>' + escapeHtml(movie.quality || 'HD') + '</span>' +
       '</div>' +
       '<div class="slide-actions">' +
-        '<button class="btn btn-primary" id="slideWatchBtn">' + playIcon(16) + ' Watch Movie</button>' +
+        '<button class="btn btn-primary" id="slideWatchBtn">' + playIcon(16) + ' ' + (isSeries(movie) ? 'View Episodes' : 'Watch Movie') + '</button>' +
         '<a href="#movies" class="btn btn-ghost">Browse More</a>' +
       '</div>';
 
@@ -213,30 +225,76 @@
   // ----------------------------
   // Modal & unlock flow
   // ----------------------------
+  function renderSeries(movie) {
+    const section = $('seriesSection');
+    if (!isSeries(movie)) {
+      section.hidden = true;
+      $('seasonTabs').innerHTML = '';
+      $('episodeList').innerHTML = '';
+      return;
+    }
+    section.hidden = false;
+    state.selectedSeason = 0;
+
+    $('seasonTabs').innerHTML = movie.seasons.map(function (s, idx) {
+      return '<button class="season-tab' + (idx === 0 ? ' active' : '') + '" data-season="' + idx + '" role="tab" aria-selected="' + (idx === 0) + '">' +
+        escapeHtml(s.name || ('Season ' + (s.season || idx + 1))) +
+        '<span class="season-tab-count">' + (s.episodes || []).length + '</span></button>';
+    }).join('');
+
+    renderEpisodes();
+  }
+
+  function renderEpisodes() {
+    const movie = state.currentMovie;
+    if (!movie || !isSeries(movie)) return;
+    const season = movie.seasons[state.selectedSeason] || movie.seasons[0];
+    const episodes = season.episodes || [];
+
+    $('episodeList').innerHTML = episodes.map(function (ep, idx) {
+      return '<button class="episode-row" data-episode="' + idx + '">' +
+        '<span class="episode-num">' + playIcon(13) + '</span>' +
+        '<span class="episode-info">' +
+          '<span class="episode-title">Episode ' + escapeHtml(ep.number || idx + 1) + ' · ' + escapeHtml(ep.title || ('Episode ' + (idx + 1))) + '</span>' +
+          '<span class="episode-meta">' + escapeHtml(ep.source || movie.source || 'Link') + '</span>' +
+        '</span>' +
+        '<span class="episode-play">Watch →</span>' +
+      '</button>';
+    }).join('');
+  }
+
   function openModal(id) {
     const movie = state.movies.find(function (m) { return String(m.id) === String(id); });
     if (!movie) return;
 
     state.currentMovie = movie;
+    state.activeItem = movie;
     state.lastFocused = document.activeElement;
     resetUnlock();
 
     $('modalPoster').innerHTML = posterMarkup(movie);
     $('modalBadges').innerHTML =
-      (isNew(movie) ? '<span class="badge badge-new">New</span>' : '') +
+      (isSeries(movie) ? '<span class="badge badge-new">TV Series</span>' : (isNew(movie) ? '<span class="badge badge-new">New</span>' : '')) +
       '<span class="badge">' + escapeHtml(movie.genre || 'Film') + '</span>' +
       '<span class="badge badge-source">' + escapeHtml(movie.source || 'Link') + '</span>';
     $('modalTitle').textContent = movie.title;
     $('modalMeta').innerHTML =
       '<span class="modal-rating">' + starIcon() + ' ' + Number(movie.rating || 0).toFixed(1) + ' / 10</span>' +
       '<span class="meta-dot" aria-hidden="true"></span><span>' + escapeHtml(movie.year) + '</span>' +
-      '<span class="meta-dot" aria-hidden="true"></span><span>' + escapeHtml(movie.quality || 'HD') + '</span>';
+      '<span class="meta-dot" aria-hidden="true"></span><span>' +
+        (isSeries(movie) ? movie.seasons.length + ' Season' + (movie.seasons.length > 1 ? 's' : '') + ' · ' + episodeTotal(movie) + ' Episodes' : escapeHtml(movie.quality || 'HD')) +
+      '</span>';
     $('modalDesc').textContent = movie.description || '';
-    $('modalSource').textContent = movie.source || 'this link';
     updateFavButton();
+
+    renderSeries(movie);
 
     $('openExternalBtn').href = movie.link;
     $('openExternalLabel').textContent = movie.source || 'link';
+    $('unlockBtn').hidden = isSeries(movie);
+    $('unlockHint').textContent = isSeries(movie)
+      ? 'Select an episode above to unlock and watch it here.'
+      : 'Click "Unlock Movie" to access the ' + (movie.source || 'link') + ' link.';
 
     // Trailer controls
     const trailerActions = $('trailerActions');
@@ -268,6 +326,7 @@
 
   function resetUnlock() {
     window.clearInterval(state.unlockTimer);
+    state.activeItem = state.currentMovie;
     $('unlockIdle').hidden = false;
     $('unlockProgress').hidden = true;
     $('unlockReady').hidden = true;
@@ -285,17 +344,21 @@
     $('movieModal').setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
     state.currentMovie = null;
+    state.activeItem = null;
     if (state.lastFocused && typeof state.lastFocused.focus === 'function') state.lastFocused.focus();
   }
 
-  function startUnlock() {
+  function startUnlock(item, meta) {
     const movie = state.currentMovie;
-    if (!movie) return;
+    const target = item || state.activeItem || movie;
+    if (!movie || !target) return;
 
-    track('unlock', movie.id, movie.source);
+    state.activeItem = target;
+    track('unlock', movie.id, target.source || movie.source, meta || null);
     $('unlockIdle').hidden = true;
     $('unlockProgress').hidden = false;
     $('unlockReady').hidden = true;
+    $('modalNote').textContent = '';
 
     const total = 3; // seconds
     let elapsed = 0;
@@ -310,25 +373,35 @@
       $('countdownText').textContent = String(Math.max(0, Math.ceil(total - elapsed)));
       if (elapsed >= total) {
         window.clearInterval(state.unlockTimer);
-        showReady(movie);
+        showReady(target);
       }
     }, 100);
   }
 
-  function showReady(movie) {
+  function showReady(item) {
+    const movie = state.currentMovie;
+    const target = item || movie;
+    if (!target) return;
     $('unlockProgress').hidden = true;
     $('unlockReady').hidden = false;
 
+    $('openExternalBtn').href = target.link;
+    $('openExternalLabel').textContent = target.source || movie.source || 'link';
+
+    const title = target.title && target !== movie
+      ? movie.title + ' — ' + (target.title || ('Episode ' + target.number))
+      : movie.title;
+
     const frame = $('playerFrame');
-    if (movie.embedUrl && movie.embedType === 'iframe') {
-      frame.innerHTML = '<iframe src="' + escapeHtml(movie.embedUrl) + '" allow="autoplay; fullscreen" allowfullscreen referrerpolicy="no-referrer" title="' + escapeHtml(movie.title) + '"></iframe>';
-    } else if (movie.embedUrl && movie.embedType === 'video') {
-      frame.innerHTML = '<video src="' + escapeHtml(movie.embedUrl) + '" controls playsinline></video>';
+    if (target.embedUrl && target.embedType === 'iframe') {
+      frame.innerHTML = '<iframe src="' + escapeHtml(target.embedUrl) + '" allow="autoplay; fullscreen" allowfullscreen referrerpolicy="no-referrer" title="' + escapeHtml(title) + '"></iframe>';
+    } else if (target.embedUrl && target.embedType === 'video') {
+      frame.innerHTML = '<video src="' + escapeHtml(target.embedUrl) + '" controls playsinline></video>';
     } else {
       frame.innerHTML =
         '<div class="player-empty">' +
-          '<strong>' + escapeHtml(movie.source || 'Link') + ' cannot be embedded here</strong>' +
-          '<span>Click "Open ' + escapeHtml(movie.source || 'link') + '" below to open it in a new tab.</span>' +
+          '<strong>' + escapeHtml(target.source || 'Link') + ' cannot be embedded here</strong>' +
+          '<span>Click "Open ' + escapeHtml(target.source || 'link') + '" below to open it in a new tab.</span>' +
         '</div>';
     }
   }
@@ -346,7 +419,8 @@
     } else {
       frame.innerHTML = '<div class="player-empty"><strong>Trailer cannot be played here</strong><span>Click "Open Trailer" above to open it in a new tab.</span></div>';
     }
-    $('modalNote').textContent = 'You are watching the trailer for "' + movie.title + '". Click "Unlock Movie" to access the full movie.';
+    $('modalNote').textContent = 'You are watching the trailer for "' + movie.title + '". ' +
+      (isSeries(movie) ? 'Select an episode above to watch it.' : 'Click "Unlock Movie" to access the full movie.');
     const btn = $('watchTrailerBtn');
     if (btn) btn.textContent = '▶ Playing trailer';
     track('trailer_play', movie.id, 'Trailer');
@@ -459,9 +533,27 @@
     });
 
     $('movieModal').addEventListener('click', function (e) {
-      if (e.target.closest('[data-close-modal]')) closeModal();
+      if (e.target.closest('[data-close-modal]')) { closeModal(); return; }
+      const seasonBtn = e.target.closest('.season-tab[data-season]');
+      if (seasonBtn) {
+        state.selectedSeason = Number(seasonBtn.getAttribute('data-season')) || 0;
+        $('seasonTabs').querySelectorAll('.season-tab').forEach(function (b, i) {
+          b.classList.toggle('active', i === state.selectedSeason);
+          b.setAttribute('aria-selected', String(i === state.selectedSeason));
+        });
+        renderEpisodes();
+        return;
+      }
+      const epBtn = e.target.closest('.episode-row[data-episode]');
+      if (epBtn && state.currentMovie) {
+        const season = state.currentMovie.seasons[state.selectedSeason];
+        const ep = season && season.episodes[Number(epBtn.getAttribute('data-episode'))];
+        if (ep) {
+          startUnlock(ep, { season: season.name || ('Season ' + season.season), episode: ep.number });
+        }
+      }
     });
-    $('unlockBtn').addEventListener('click', startUnlock);
+    $('unlockBtn').addEventListener('click', function () { startUnlock(); });
     $('watchTrailerBtn').addEventListener('click', function () {
       if (state.currentMovie) showTrailer(state.currentMovie);
     });
@@ -471,21 +563,22 @@
     });
     $('openExternalBtn').addEventListener('click', function () {
       const movie = state.currentMovie;
-      if (movie) track('link_click', movie.id, movie.source);
+      if (movie) track('link_click', movie.id, (state.activeItem && state.activeItem.source) || movie.source);
     });
     $('favToggleBtn').addEventListener('click', function () {
       if (state.currentMovie) toggleFavorite(state.currentMovie.id);
     });
     $('copyLinkBtn').addEventListener('click', function () {
       const movie = state.currentMovie;
-      if (!movie) return;
-      track('link_copy', movie.id, movie.source);
+      const item = state.activeItem || movie;
+      if (!movie || !item) return;
+      track('link_copy', movie.id, item.source || movie.source);
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(movie.link).then(function () {
+        navigator.clipboard.writeText(item.link).then(function () {
           $('modalNote').textContent = 'Link copied!';
-        }).catch(function () { $('modalNote').textContent = movie.link; });
+        }).catch(function () { $('modalNote').textContent = item.link; });
       } else {
-        $('modalNote').textContent = movie.link;
+        $('modalNote').textContent = item.link;
       }
     });
 

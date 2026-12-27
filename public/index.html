@@ -182,6 +182,15 @@
           <button class="fav-toggle" id="favToggleBtn" aria-label="Save to favorites" aria-pressed="false">♡ <span>Add to Favorites</span></button>
           <p class="modal-desc" id="modalDesc"></p>
 
+          <!-- Seasons & episodes (TV Series only) -->
+          <div class="series-section" id="seriesSection" hidden>
+            <div class="series-head">
+              <h3 class="series-title">Episodes</h3>
+              <div class="season-tabs" id="seasonTabs" role="tablist" aria-label="Choose season"></div>
+            </div>
+            <div class="episode-list" id="episodeList"></div>
+          </div>
+
           <div class="trailer-actions" id="trailerActions" hidden>
             <button class="btn btn-ghost" id="watchTrailerBtn" type="button">▶ Watch Trailer</button>
             <a class="btn btn-ghost" id="openTrailerExternalBtn" href="#" target="_blank" rel="noopener noreferrer" hidden>Open Trailer ↗</a>
@@ -190,7 +199,7 @@
           <!-- Unlock / player area -->
           <div class="unlock-box" id="unlockBox">
             <div class="unlock-idle" id="unlockIdle">
-              <p class="unlock-hint">Click "Unlock Movie" to access the <strong id="modalSource"></strong> link.</p>
+              <p class="unlock-hint" id="unlockHint"></p>
               <button class="btn btn-primary" id="unlockBtn">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:-2px;margin-right:6px;"><path d="M8 5.5v13l11-6.5L8 5.5z"/></svg>
                 Unlock Movie
