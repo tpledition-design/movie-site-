@@ -12,7 +12,7 @@ no manual redeploy needed when you add a movie or TV series.
 - **Two images per movie**: Cover/Poster (cards + popup) and Backdrop (slideshow); uploads go to shared storage.
 - **TV Series support**: multiple seasons and many episodes (including bulk paste of episode links, one per line); viewers choose a season and episode in the popup.
 - **Shared catalog**: movies, series, episodes and uploaded images added in Admin are stored in Netlify Blobs and visible to **every visitor, on every device, immediately**.
-- **Admin panel** with server-verified passcode (`MOVIEHUB_ADMIN_PASSCODE` environment variable), plus Export/Import backup.
+- **Professional Admin Dashboard** with server-verified passcode (`MOVIEHUB_ADMIN_PASSCODE`), KPI stats, search/filter/sort, **Edit** any movie or series, bulk selection/delete, backup Export/Import, recent activity log, media library, and toast notifications.
 - **Favorites / local account / local analytics** saved per browser (localStorage).
 
 ## How shared storage works
@@ -51,6 +51,13 @@ Pages:
 - Set the **`MOVIEHUB_ADMIN_PASSCODE`** environment variable on Netlify (Site configuration → Environment variables → all scopes).
 - The passcode is checked **server-side** by the Functions; it is **not** stored in the website's JavaScript.
 - Current passcode: `lioneli@12` (change it in Netlify environment variables whenever you like).
+
+## Dashboard features
+- **Stats overview**: total titles, movies, TV series, episodes, featured slideshow items, and items added in the last 7 days.
+- **Catalog Manager**: live search, type/genre filters, sorting (newest, oldest, title, rating), select-all and bulk delete.
+- **Add or Edit**: click **Edit** on any item to load it into the form, change links, images, seasons or episodes, and click **Save Changes**.
+- **Quick actions**: Refresh from shared storage, Export Backup (`movies.js`), Import `movies.js`, Clear Catalog, and View Live Site.
+- **Recent Activity** log (in this browser) and **Media Library** showing every poster/backdrop URL with one-click Copy URL.
 
 ## Add a movie
 1. Open `admin.html` on the live Netlify URL and unlock with the passcode.
