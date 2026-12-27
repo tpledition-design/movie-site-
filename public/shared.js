@@ -326,8 +326,7 @@ window.MovieHubStatic = (function () {
   async function refreshCatalog() {
     try {
       let data = await api('/catalog');
-      // Netlify Blobs can take a couple of seconds to propagate between
-      // function instances; retry briefly if the response looks stale-empty.
+      // Retry briefly if a transient edge response looks empty.
       if (Array.isArray(data.movies) && !data.movies.length && readJson(REMOTE_KEY, []).length) {
         for (let i = 0; i < 3; i++) {
           await new Promise((r) => setTimeout(r, 700));

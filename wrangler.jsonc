@@ -5,14 +5,14 @@
   "kv_namespaces": [
     {
       "binding": "MOVIEHUB_KV",
-      "id": "REPLACE_WITH_KV_NAMESPACE_ID"
+      "id": "50c562ab9d504e17829b4e8dfa46863f"
     }
   ],
   "d1_databases": [
     {
       "binding": "MOVIEHUB_DB",
       "database_name": "moviehub-catalog",
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID"
+      "database_id": "4a3c1ec6-ac2f-4804-8362-ff97ba918510"
     }
   ]
 }
