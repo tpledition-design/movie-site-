@@ -1,12 +1,13 @@
 {
-  "name": "moviehub-static-with-netlify-storage",
+  "name": "moviehub",
   "version": "1.0.0",
   "private": true,
-  "description": "MovieHub frontend with Netlify Functions + Blobs for shared storage (no separate server)",
+  "description": "MovieHub movie website (Cloudflare Pages + Pages Functions + KV shared storage)",
   "scripts": {
-    "dev": "netlify dev"
+    "dev": "npx wrangler pages dev public --kv MOVIEHUB_KV",
+    "deploy": "npx wrangler pages deploy public --project-name moviehub-tpledition"
   },
-  "dependencies": {
-    "@netlify/blobs": "^11.1.15"
+  "devDependencies": {
+    "wrangler": "^4.0.0"
   }
 }

@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS catalog (
+  id TEXT PRIMARY KEY,
+  sort_order INTEGER NOT NULL,
+  data TEXT NOT NULL
+);

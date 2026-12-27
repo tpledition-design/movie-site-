@@ -1,0 +1,18 @@
+{
+  "name": "moviehub-tpledition",
+  "compatibility_date": "2026-04-20",
+  "pages_build_output_dir": "public",
+  "kv_namespaces": [
+    {
+      "binding": "MOVIEHUB_KV",
+      "id": "REPLACE_WITH_KV_NAMESPACE_ID"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "MOVIEHUB_DB",
+      "database_name": "moviehub-catalog",
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID"
+    }
+  ]
+}

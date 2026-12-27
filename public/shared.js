@@ -12,7 +12,10 @@ window.MovieHubStatic = (function () {
   const EVENTS_KEY = 'moviehub_events';
   const ADMIN_KEY = 'moviehub_admin_unlocked';
   const ADMIN_PASS_KEY = 'moviehub_admin_pass';
-  const API_BASE = '/.netlify/functions';
+  // Works on Cloudflare Pages (/api/*) and Netlify (/.netlify/functions/*)
+  const API_BASE = (window.location.hostname.endsWith('netlify.app') || window.location.hostname === 'localhost' && window.__MOVIEHUB_NETLIFY__)
+    ? '/.netlify/functions'
+    : '/api';
 
   function readJson(key, fallback) {
     try {
@@ -45,7 +48,7 @@ window.MovieHubStatic = (function () {
 
   function isImageUrl(url) {
     const s = String(url || '').trim();
-    return /^(https?:\/\/|data:image\/|\.?\/?uploads\/|\/\.netlify\/functions\/media)/i.test(s);
+    return /^(https?:\/\/|data:image\/|\.?\/?uploads\/|\/\.netlify\/functions\/media|\/api\/media)/i.test(s);
   }
 
   // ----------------------------
@@ -292,7 +295,7 @@ window.MovieHubStatic = (function () {
   }
 
   // ----------------------------
-  // Shared storage (Netlify Functions + Netlify Blobs)
+  // Shared storage (Cloudflare Pages Functions + KV / Netlify fallback)
   // ----------------------------
   function getAdminPasscode() {
     try { return sessionStorage.getItem(ADMIN_PASS_KEY) || ''; } catch (e) { return ''; }

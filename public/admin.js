@@ -115,7 +115,7 @@
     $('storagePillText').textContent = onlineStorage ? 'Shared storage · Live' : 'Local-only mode';
     if (!onlineStorage) {
       $('statusTitle').textContent = 'Shared storage unavailable';
-      $('statusText').textContent = 'Running in local-only mode (functions not reachable). Changes will stay in this browser until the site is served with Netlify Functions.';
+      $('statusText').textContent = 'Running in local-only mode (storage API not reachable). Changes will stay in this browser until the site is served with Cloudflare Pages/Netlify Functions.';
     }
   }
 
@@ -243,7 +243,7 @@
   function normalizeHttpUrl(url, label) {
     var v = String(url || '').trim();
     if (!v) return '';
-    if (!/^https?:\/\//i.test(v) && !v.startsWith('uploads/') && !v.startsWith('/.netlify/functions/media')) {
+    if (!/^https?:\/\//i.test(v) && !v.startsWith('uploads/') && !v.startsWith('/.netlify/functions/media') && !v.startsWith('/api/media')) {
       throw new Error(label + ' must start with https:// (or be a local uploads/ or uploaded image path).');
     }
     return v;
