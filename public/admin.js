@@ -80,9 +80,9 @@
       preview.innerHTML = '<span style="color:#ffabab;">' + escapeHtml(data.error) + '</span>';
       return data;
     }
-    var mode = data.embedType === 'iframe' ? 'embedded in the site (preview)' :
-               data.embedType === 'video' ? 'played in the site (video)' :
-               'opens in a new tab (external)';
+    var mode = data.embedType === 'iframe' ? 'plays inside the site' :
+               data.embedType === 'video' ? 'plays inside the site' :
+               'opens on ' + data.source + ' (cannot be embedded)';
     preview.innerHTML = '<span>Source: <strong>' + escapeHtml(data.source) + '</strong></span>' +
       '<span class="meta-dot" style="width:3px;height:3px;background:#6f7d96;border-radius:50%;display:inline-block;"></span>' +
       '<span>' + escapeHtml(mode) + '</span>';

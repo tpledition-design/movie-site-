@@ -291,6 +291,7 @@
 
     $('openExternalBtn').href = movie.link;
     $('openExternalLabel').textContent = movie.source || 'link';
+    $('openExternalBtn').hidden = true; // shown only if a link cannot be played on the site
     $('unlockBtn').hidden = isSeries(movie);
     $('unlockHint').textContent = isSeries(movie)
       ? 'Select an episode above to unlock and watch it here.'
@@ -304,7 +305,8 @@
     trailerActions.hidden = !hasTrailer;
     trailerBtn.textContent = '▶ Watch Trailer';
     trailerBtn.hidden = !movie.trailerEmbedUrl;
-    trailerExt.hidden = !movie.trailerUrl;
+    // Only show the external trailer button when the trailer cannot be played here
+    trailerExt.hidden = !(movie.trailerUrl && !movie.trailerEmbedUrl);
     if (movie.trailerUrl) trailerExt.href = movie.trailerUrl;
 
     $('movieModal').classList.add('open');
@@ -387,6 +389,7 @@
 
     $('openExternalBtn').href = target.link;
     $('openExternalLabel').textContent = target.source || movie.source || 'link';
+    $('openExternalBtn').hidden = Boolean(target.embedUrl && (target.embedType === 'iframe' || target.embedType === 'video'));
 
     const title = target.title && target !== movie
       ? movie.title + ' — ' + (target.title || ('Episode ' + target.number))
@@ -400,8 +403,8 @@
     } else {
       frame.innerHTML =
         '<div class="player-empty">' +
-          '<strong>' + escapeHtml(target.source || 'Link') + ' cannot be embedded here</strong>' +
-          '<span>Click "Open ' + escapeHtml(target.source || 'link') + '" below to open it in a new tab.</span>' +
+          '<strong>' + escapeHtml(target.source || 'Link') + ' does not allow in-site playback</strong>' +
+          '<span>That website blocks embedding, so use "Open ' + escapeHtml(target.source || 'link') + '" below or copy the link.</span>' +
         '</div>';
     }
   }

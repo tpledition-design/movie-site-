@@ -65,10 +65,10 @@ Pages:
 
 On the site, series show a **SERIES** badge. Opening one shows season tabs and an episode list; clicking an episode unlocks and plays it (or opens its link in a new tab for Mega/direct links).
 
-### Link tips
-- Google Drive: `https://drive.google.com/file/d/FILE_ID/view` (make sure the file is shared).
-- Mega: paste the Mega link (Mega opens in a new tab; it cannot be embedded).
-- YouTube: any normal YouTube link works for trailers.
+### Link tips (in-site playback)
+- **Google Drive**: `https://drive.google.com/file/d/FILE_ID/view` (make sure the file is shared). Plays inside the site.
+- **YouTube / Vimeo / direct .mp4**: play inside the site (great for trailers too).
+- **Mega (and other hosts that block embedding)**: Mega does not allow its pages to be shown inside another website, so those links must open on Mega's site. There is no way to force Mega to play inside a static website without a backend/proxy.
 
 ## Project structure
 ```text
