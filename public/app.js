@@ -124,8 +124,8 @@
     const movie = state.slideMovies[state.slideIndex];
     if (!movie) {
       $('slideCopy').innerHTML = '<h1 class="slide-title">Welcome to <span class="accent">MovieHub</span></h1>' +
-        '<p class="slide-desc">No movies yet. Open Admin and add your first movie with a Google Drive, Mega or other link.</p>' +
-        '<div class="slide-actions"><a href="admin.html" class="btn btn-primary">Add a Movie</a></div>';
+        '<p class="slide-desc">No movies yet. Check back soon.</p>' +
+        '<div class="slide-actions"><a href="account.html" class="btn btn-primary">Log In / Sign Up</a></div>';
       return;
     }
 
