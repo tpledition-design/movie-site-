@@ -6,3 +6,6 @@ Thumbs.db
 
 # Netlify CLI local state
 .netlify/
+
+# Cloudflare Wrangler local state
+.wrangler/
