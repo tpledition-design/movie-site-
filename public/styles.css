@@ -323,6 +323,8 @@ ul { list-style: none; margin: 0; padding: 0; }
 .alert-info { background: rgba(100, 160, 255, 0.1); border: 1px solid rgba(100, 160, 255, 0.25); color: #a8ccff; }
 .link-preview { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 0.82rem; color: var(--text-muted); margin-top: 4px; }
 .link-preview strong { color: #9cc6ff; }
+.admin-status { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.admin-status-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
 .admin-list { display: flex; flex-direction: column; gap: 10px; max-height: 620px; overflow: auto; }
 .admin-item { display: flex; align-items: center; gap: 14px; padding: 12px; background: #0f1625; border: 1px solid var(--border); border-radius: 11px; min-width: 0; }

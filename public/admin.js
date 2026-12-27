@@ -41,7 +41,13 @@
     $('loginPanel').hidden = loggedIn;
     $('dashboard').hidden = !loggedIn;
     $('logoutBtn').hidden = !loggedIn;
-    if (loggedIn) loadMovies();
+    if (loggedIn) { loadMovies(); renderLocalStatus(); }
+  }
+
+  function renderLocalStatus() {
+    var hasLocal = S.hasCustomCatalog();
+    var differs = hasLocal && JSON.stringify(S.getMovies()) !== JSON.stringify(window.MOVIEHUB_MOVIES || []);
+    $('localStatus').hidden = !differs;
   }
 
   // ----------------------------
@@ -85,7 +91,8 @@
                'opens on ' + data.source + ' (cannot be embedded)';
     preview.innerHTML = '<span>Source: <strong>' + escapeHtml(data.source) + '</strong></span>' +
       '<span class="meta-dot" style="width:3px;height:3px;background:#6f7d96;border-radius:50%;display:inline-block;"></span>' +
-      '<span>' + escapeHtml(mode) + '</span>';
+      '<span>' + escapeHtml(mode) + '</span>' +
+      '<a class="btn btn-ghost btn-sm" style="margin-left:4px;padding:5px 10px;" href="' + escapeHtml(data.link) + '" target="_blank" rel="noopener noreferrer">Test Link ↗</a>';
     return data;
   }
 
@@ -117,7 +124,26 @@
       var file = el && el.files && el.files[0];
       if (!file) return resolve(null);
       var reader = new FileReader();
-      reader.onload = function () { resolve(String(reader.result)); };
+      reader.onload = function () {
+        var raw = String(reader.result);
+        var img = new Image();
+        img.onload = function () {
+          try {
+            // Resize & compress so the image fits in browser localStorage
+            var maxSide = 1200;
+            var scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+            var canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round((img.width || 1) * scale));
+            canvas.height = Math.max(1, Math.round((img.height || 1) * scale));
+            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.82));
+          } catch (e) {
+            resolve(raw);
+          }
+        };
+        img.onerror = function () { reject(new Error('Could not read ' + label.toLowerCase() + ' image.')); };
+        img.src = raw;
+      };
       reader.onerror = function () { reject(new Error('Could not read ' + label.toLowerCase() + '.')); };
       reader.readAsDataURL(file);
     });
@@ -374,8 +400,9 @@
       resetForm();
       showAlert('formAlert', 'success', (isSeries
         ? 'TV Series "' + movie.title + '" (' + seasons.length + ' season' + (seasons.length > 1 ? 's' : '') + ', ' + episodeCount + ' episode' + (episodeCount > 1 ? 's' : '') + ')'
-        : 'Movie "' + movie.title + '"') + ' saved in this browser. Use "Export movies.js" to publish it to everyone.');
+        : 'Movie "' + movie.title + '"') + ' saved in this browser ONLY. Click "Export movies.js" and publish it so everyone can see it.');
       loadMovies();
+      renderLocalStatus();
     } catch (err) {
       showAlert('formAlert', 'error', err.message);
     } finally {
@@ -438,24 +465,51 @@
     if (!window.confirm('Delete this item from this browser\'s catalog?')) return;
     var movies = S.getMovies().filter(function (m) { return String(m.id) !== String(id); });
     S.saveMovies(movies);
-    showAlert('listAlert', 'success', 'Deleted. Export movies.js to publish this change.');
+    showAlert('listAlert', 'success', 'Deleted in this browser. Export movies.js to publish this change.');
     loadMovies();
+    renderLocalStatus();
   });
 
-  $('exportBtn').addEventListener('click', function () {
+  function exportCatalog() {
     try {
       S.downloadCatalog();
-      showAlert('listAlert', 'success', 'Downloaded movies.js. Replace public/data/movies.js in your project and redeploy to publish the changes.');
+      showAlert('listAlert', 'success', 'Downloaded movies.js. Replace public/data/movies.js in your project and redeploy to publish the changes. Keep this file as a backup.');
     } catch (err) {
       showAlert('listAlert', 'error', 'Could not export: ' + err.message);
     }
+  }
+  $('exportBtn').addEventListener('click', exportCatalog);
+  $('statusExportBtn').addEventListener('click', exportCatalog);
+
+  function importCatalog() { $('importFile').click(); }
+  $('statusImportBtn').addEventListener('click', importCatalog);
+  $('listImportBtn').addEventListener('click', importCatalog);
+
+  $('importFile').addEventListener('change', function (e) {
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var list = S.parseCatalogFile(String(reader.result), file.name);
+        if (!S.saveMovies(list)) throw new Error('localStorage is full or blocked.');
+        showAlert('listAlert', 'success', 'Imported ' + list.length + ' item(s) from ' + file.name + '. Click "Export movies.js" to publish them.');
+        loadMovies();
+        renderLocalStatus();
+      } catch (err) {
+        showAlert('listAlert', 'error', 'Could not import: ' + err.message);
+      }
+      $('importFile').value = '';
+    };
+    reader.readAsText(file);
   });
 
   $('resetCatalogBtn').addEventListener('click', function () {
-    if (!window.confirm('Reset this browser\'s catalog back to the default movies.js file?')) return;
+    if (!window.confirm('Reset this browser\'s catalog back to the default movies.js file? Export movies.js first if you want to keep your local changes.')) return;
     S.resetCatalog();
     showAlert('listAlert', 'success', 'Catalog reset to the default file.');
     loadMovies();
+    renderLocalStatus();
   });
 
   // ----------------------------

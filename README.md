@@ -17,8 +17,16 @@ You can host it directly on **Netlify** (or GitHub Pages / any static host).
 ## How it works (important)
 Because there is no backend/API:
 - The default movie list lives in **`public/data/movies.js`**.
-- Changes you make in the Admin panel are saved in **your browser** (`localStorage`).
-- To make changes visible to everyone, click **Export movies.js** in Admin, then replace `public/data/movies.js` in your project and redeploy.
+- Changes you make in the Admin panel are saved in **your browser only** (`localStorage`).
+- **They will disappear** if you clear browser data, use a different browser/device, or open the site in private mode. They are also NOT visible to other visitors.
+- To make changes permanent and visible to everyone: click **Export movies.js** in Admin, then replace `public/data/movies.js` in your project and redeploy.
+- To restore your local changes on another browser, use **Import movies.js** with the file you exported.
+
+### Troubleshooting: "I added a movie, then it disappeared / the link shows nothing"
+1. **Movie disappeared from the site:** It was only saved in that browser's local storage. Export `movies.js` and publish it (or send the exported file to whoever deploys the site). Always keep the exported `movies.js` as a backup.
+2. **Movie plays "file not found" / blank video:** The video link itself isn't public. For **Google Drive**, right-click the file → **Share** → **Anyone with the link** → **Viewer**, and paste the `/file/d/FILE_ID/view` link. Use **Test Link** in Admin to verify the link opens before saving.
+3. **Save failed with "localStorage is full":** Images uploaded from your computer are stored inside the browser. Use smaller/compressed images or an image URL. (Admin now auto-resizes uploaded images.)
+4. **Mega links**: they cannot play inside the site; viewers must click "Open Mega ↗". Use Google Drive or a direct `.mp4` link for in-site playback.
 
 ## Run locally
 No Node server is needed. Just open the static files:

@@ -61,7 +61,20 @@
       </div>
 
       <!-- Dashboard -->
-      <div class="admin-layout" id="dashboard" hidden>
+      <div id="dashboard" hidden>
+        <div class="alert alert-info admin-status" id="localStatus" hidden>
+          <div>
+            <strong>Saved in this browser only</strong> — visitors on other browsers/devices cannot see your changes until you publish <code>movies.js</code>.
+            <div class="field-hint" style="margin-top:4px;">Clearing browser data, using another browser, or switching devices removes these local changes.</div>
+          </div>
+          <div class="admin-status-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="statusExportBtn">Export movies.js</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="statusImportBtn">Import movies.js</button>
+          </div>
+        </div>
+        <input type="file" id="importFile" accept=".js,.json" hidden />
+
+        <div class="admin-layout">
         <!-- Add movie form -->
         <section class="panel">
           <h2 class="panel-title">Add Movie or TV Series</h2>
@@ -126,7 +139,7 @@
               <div class="field full" id="movieLinkField">
                 <label for="link">Movie Link * (Google Drive / Mega / YouTube / Direct)</label>
                 <input type="url" id="link" name="link" placeholder="https://drive.google.com/file/d/... or https://mega.nz/..." />
-                <p class="field-hint">Paste the full link. Google Drive files are previewed in the site; Mega opens in a new tab.</p>
+                <p class="field-hint">Paste the full link. Google Drive files must be shared as <strong>"Anyone with the link"</strong>, otherwise visitors see "file not found". Use <strong>Test Link</strong> below to check before saving.</p>
                 <div class="link-preview" id="linkPreview" aria-live="polite"></div>
               </div>
 
@@ -198,11 +211,13 @@
           <div id="listAlert"></div>
           <div class="form-actions" style="margin-bottom:16px;">
             <button type="button" class="btn btn-primary btn-sm" id="exportBtn">Export movies.js</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="listImportBtn">Import movies.js</button>
             <button type="button" class="btn btn-ghost btn-sm" id="resetCatalogBtn">Reset to Default Catalog</button>
           </div>
           <div class="admin-list" id="adminList"></div>
-          <p class="field-hint" style="margin-top:14px;">To make changes visible to everyone on Netlify: export <code>movies.js</code>, replace <code>public/data/movies.js</code> in your project, then redeploy.</p>
+          <p class="field-hint" style="margin-top:14px;">To make changes visible to everyone on Netlify: export <code>movies.js</code>, replace <code>public/data/movies.js</code> in your project, then redeploy. If you lose your local changes, import the exported <code>movies.js</code> here to restore them.</p>
         </section>
+        </div>
       </div>
     </div>
   </main>
