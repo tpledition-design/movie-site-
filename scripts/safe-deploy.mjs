@@ -98,7 +98,14 @@ function localUploadsManifest() {
 }
 function remoteSnapshot(label) {
   const d1Path = path.join(backupDir, label + '-d1.sql');
-  const d1 = wrangler(['d1', 'export', DB_NAME, '--remote', '--output', d1Path, '-y']);
+  let d1 = { status: 1, stdout: '', stderr: '' };
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    if (fs.existsSync(d1Path)) fs.unlinkSync(d1Path);
+    d1 = wrangler(['d1', 'export', DB_NAME, '--remote', '--output', d1Path, '-y']);
+    if (d1.status === 0 && fs.existsSync(d1Path) && fs.statSync(d1Path).size > 0) break;
+    info('D1 export attempt ' + attempt + ' failed (transient network); retrying...');
+    spawnSync(process.execPath, ['-e', 'Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,3000)']);
+  }
   if (d1.status !== 0 || !fs.existsSync(d1Path)) {
     fail('Remote D1 export failed: ' + stripAnsi(d1.stdout + '\n' + d1.stderr));
   }

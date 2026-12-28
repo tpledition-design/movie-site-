@@ -88,7 +88,7 @@ export async function onRequest(context) {
       return json(200, { items });
     }
 
-    if (request.method === 'GET') {
+    if (request.method === 'GET' || request.method === 'HEAD') {
       const key = url.searchParams.get('key') || '';
       if (!/^[a-zA-Z0-9_-]{4,80}$/.test(key)) return json(400, { error: 'Invalid media key.' });
       const entry = await env.MOVIEHUB_KV.getWithMetadata(key, { type: 'text' });

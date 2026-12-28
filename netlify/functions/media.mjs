@@ -85,7 +85,7 @@ export default async (req) => {
       return json(200, { items });
     }
 
-    if (req.method === 'GET') {
+    if (req.method === 'GET' || req.method === 'HEAD') {
       const key = url.searchParams.get('key') || '';
       if (!/^[a-zA-Z0-9_-]{4,80}$/.test(key)) return json(400, { error: 'Invalid media key.' });
       const entry = await store.getWithMetadata(key, { type: 'text' });
