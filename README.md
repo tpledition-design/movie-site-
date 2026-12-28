@@ -9,16 +9,16 @@ deploy blocking, and no manual redeploy needed when you add a movie or TV series
 - Full movie catalog with search, genre filters and sorting.
 - Movie popup with **Unlock** flow, trailer button, and in-site player / link open / copy.
 - Supports **Google Drive, Mega, YouTube, Vimeo, and direct .mp4** links.
-- **Two images per movie**: Cover/Poster (cards + popup) and Backdrop (slideshow); uploads go to shared storage.
+- **Three images per title**: Poster, Backdrop, and Thumbnail (URL or file upload with live preview, replace/remove); uploads go to shared storage.
 - **TV Series support**: multiple seasons and many episodes (including bulk paste of episode links, one per line); viewers choose a season and episode in the popup.
-- **Shared catalog**: movies, series, episodes and uploaded images added in Admin are stored in Cloudflare D1/KV and visible to **every visitor, on every device, immediately** (D1 is strongly consistent — no stale/empty reads after saving).
-- **Professional Admin Dashboard** with server-verified passcode (`MOVIEHUB_ADMIN_PASSCODE`), KPI stats, search/filter/sort, **Edit** any movie or series, bulk selection/delete, backup Export/Import, recent activity log, media library, and toast notifications.
+- **Shared catalog**: movies, series, episodes and uploaded images/videos added in Admin are stored in Cloudflare D1/KV and visible to **every visitor, on every device, immediately** (D1 is strongly consistent — no stale/empty reads after saving).
+- **Premium Admin CMS** (Dark Luxury + Glassmorphism, `admin.css` loaded only by `admin.html`) with server-verified passcode (`MOVIEHUB_ADMIN_PASSCODE`), sidebar navigation, KPI stats, recent uploads, full metadata form, multiple streaming sources + default source, trailer and authorized download links, Draft/Publish/Schedule workflow, featured/trending/recommended flags, preview modal, search/filter/sort/pagination, bulk publish/draft/delete, upload progress/history, storage info, missing-media detection, protected media deletion, backup Export/Import, activity log, and toast notifications. The public website design is untouched.
 - **Favorites / local account / local analytics** saved per browser (localStorage).
 
 ## How shared storage works
 - Cloudflare Pages Functions in `functions/api/` provide the catalog and media endpoints:
   - `/api/catalog` — read catalog (public), save/delete/import (admin passcode required). Stored in **D1** (`catalog` table).
-  - `/api/media` — upload/read poster & backdrop images. Stored in **KV** (`MOVIEHUB_KV`).
+  - `/api/media` — upload/read poster, backdrop, thumbnail, and small video files; admin list and delete with in-use protection. Stored in **KV** (`MOVIEHUB_KV`).
 - `public/data/movies.js` is used as the initial fallback when the shared catalog is empty or functions are unavailable (for example when opening the files locally).
 - Add/delete in `admin.html` → changes appear on the live site for everyone right away. No `movies.js` editing or redeploy needed.
 - Use **Export Backup** to download a `movies.js` copy anytime, and **Import movies.js** to restore/replace the shared catalog from that file.
@@ -54,20 +54,25 @@ Pages:
 - The passcode is checked **server-side** by the Pages Functions; it is **not** stored in the website's JavaScript.
 - Current passcode: `lioneli@12` (change it in Cloudflare whenever you like).
 
-## Dashboard features
-- **Stats overview**: total titles, movies, TV series, episodes, featured slideshow items, and items added in the last 7 days.
-- **Catalog Manager**: live search, type/genre filters, sorting (newest, oldest, title, rating), select-all and bulk delete.
-- **Add or Edit**: click **Edit** on any item to load it into the form, change links, images, seasons or episodes, and click **Save Changes**.
-- **Quick actions**: Refresh from shared storage, Export Backup (`movies.js`), Import `movies.js`, Clear Catalog, and View Live Site.
-- **Recent Activity** log (in this browser) and **Media Library** showing every poster/backdrop URL with one-click Copy URL.
+## Dashboard features (Admin CMS)
+- **Overview**: total movies, published, drafts, featured, total views, recent uploads, storage usage, and recent activity.
+- **Add / Edit Content** (tabbed form):
+  - *Movie Details*: title, description, release year, genre, category, language, country, duration, director, cast, age rating, IMDb rating, quality, star rating, and Movie vs TV Series switch (including seasons/episodes and bulk link paste).
+  - *Images*: Poster, Backdrop, Thumbnail — paste a URL or upload a file, preview before saving, replace or remove, with upload progress.
+  - *Video & Links*: primary link, multiple additional video sources with a selectable default source, small direct video file upload (MP4/WebM), trailer link, authorized download links, and live link analysis/validation.
+  - *Publishing*: Save as Draft, Publish Now, Schedule Publication (date/time), Preview Movie, Featured, Trending, and Recommended toggles. Drafts and future-scheduled titles are hidden from public visitors by the API.
+- **Library**: view all titles, edit, replace posters/videos, delete with confirmation, live search, genre/year/status/type filters, sorting, pagination, and bulk publish/draft/delete.
+- **Media**: upload history, storage info, missing-media detection, one-click Copy URL, and deletion protection for files used by existing titles.
+- **Activity & Settings**: recent actions, backend/storage status, Refresh from shared storage, Export Backup (`movies.js`), Import `movies.js`, and Clear Catalog.
 
 ## Add a movie
 1. Open `admin.html` on the live Cloudflare URL and unlock with the passcode.
-2. Choose **Movie (single link)** as the Content Type.
-3. Fill in title/description/genre/year/quality/rating.
-4. Paste the **Movie Link** (Google Drive / Mega / YouTube / direct). The page detects the source automatically. Use **Test Link ↗** to verify it opens.
-5. (Optional) Add a trailer link and cover/backdrop images (URL or upload — uploads go to shared storage).
-6. Click **Save Movie**. It is immediately visible to everyone on the site.
+2. Choose **Movie** as the Content Type.
+3. In **Movie Details**, fill in the title, description, release year, genre/category, language, country, duration, director, cast, age rating and IMDb rating.
+4. In **Images**, add a Poster, Backdrop, and/or Thumbnail by URL or file upload (previews appear before saving).
+5. In **Video & Links**, paste the primary Movie Link (Google Drive / Mega / YouTube / direct), or add multiple sources and pick the default source. Use the live link check to verify it. Optionally add a trailer and authorized download links.
+6. In **Publishing**, choose **Save as Draft**, **Publish Movie**, or **Schedule Publication**, set Featured / Trending / Recommended, and click **Preview Movie** to check the result.
+7. Click **Save / Publish Movie**. Published titles are immediately visible to everyone on the site; drafts and future-scheduled titles stay private until published.
 
 ## Add a TV Series with many episodes
 1. Open `admin.html` on the live Cloudflare URL and unlock with the passcode.
@@ -101,12 +106,13 @@ movie-site/
   public/                   # <-- published folder
     index.html              # Homepage + slideshow + movie/series modal
     account.html            # Favorites + local login/signup
-    admin.html              # Admin dashboard
+    admin.html              # Admin CMS dashboard
+    admin.css               # Admin-only Dark Luxury + Glassmorphism styles
     analytics.html          # Local analytics
-    styles.css
+    styles.css              # Public site styles (unchanged)
     app.js
     account.js
-    admin.js
+    admin.js                # Admin CMS controller
     analytics.js
     shared.js               # Catalog / local helpers / link analysis
     admin-config.js         # No passcode here (server-side only)
@@ -138,5 +144,7 @@ movie-site/
 You can also connect the GitHub repo to Cloudflare Pages (build command: none, output directory: `public`) for automatic deploys on every push. Pages Functions from `functions/` are deployed automatically with the project.
 
 ## Notes
+- Admin styling lives in `public/admin.css` and is loaded only by `admin.html`; the public site (`styles.css`, `index.html`, `app.js`, `account.*`, `analytics.*`) is unchanged.
+- Catalog and media APIs enforce server-side validation (safe http(s) links, required fields, schedule date, in-use media deletion protection) and require the admin passcode for all writes and media listing.
 - Favorites, local account, and analytics are per-browser (localStorage), not shared.
 - The previous Node/SQLite backend was moved to `C:\Users\tpled\Documents\movie-site-backup\` (not deleted).
