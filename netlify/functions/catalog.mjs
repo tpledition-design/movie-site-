@@ -40,7 +40,7 @@ function isAdmin(req) {
 function isAllowedUrl(value) {
   const s = String(value || '').trim();
   if (!s) return true;
-  if (/^(\/api\/media\?key=|\/\.netlify\/functions\/media\?key=|uploads\/)/i.test(s)) return true;
+  if (/^(\/api\/media\?key=|\/\.netlify\/functions\/media\?key=|\/?uploads\/)/i.test(s)) return true;
   try {
     const u = new URL(s);
     return u.protocol === 'http:' || u.protocol === 'https:';

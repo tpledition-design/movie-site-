@@ -34,7 +34,7 @@ function isAdmin(request, env) {
 }
 
 function isInternalMediaUrl(s) {
-  return /^(\/api\/media\?key=|\/\.netlify\/functions\/media\?key=|uploads\/)/i.test(s);
+  return /^(\/api\/media\?key=|\/\.netlify\/functions\/media\?key=|\/?uploads\/)/i.test(s);
 }
 
 function isAllowedUrl(value) {

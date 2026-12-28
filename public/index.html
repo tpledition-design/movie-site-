@@ -3,8 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MovieHub — Movie Website</title>
-  <meta name="description" content="Discover new movies, open Google Drive, Mega and other links, and add your own movies." />
+  <title>MOVIEHUB — Watch Movies &amp; TV Series</title>
+  <meta name="description" content="MOVIEHUB — Discover movies and TV series, watch trailers, stream or download authorized titles in one cinematic place." />
+  <meta property="og:site_name" content="MOVIEHUB" />
+  <meta property="og:title" content="MOVIEHUB — Watch Movies &amp; TV Series" />
+  <meta property="og:description" content="Discover movies and TV series on MOVIEHUB with trailers, viewing options and authorized downloads." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -17,7 +20,7 @@
   <!-- Header -->
   <header class="site-header" id="siteHeader">
     <div class="container nav">
-      <a class="brand" href="#home" aria-label="MovieHub home">
+      <a class="brand" href="#home" aria-label="MOVIEHUB home">
         <span class="brand-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="26" height="26" fill="none" xmlns="http://www.w3.org/2000/svg">
             <rect x="2" y="4" width="20" height="16" rx="3" fill="currentColor" opacity="0.18"/>
@@ -25,7 +28,7 @@
             <path d="M10 9.5l4 2.5-4 2.5v-5z" fill="currentColor"/>
           </svg>
         </span>
-        <span class="brand-name">Movie<span class="accent">Hub</span></span>
+        <span class="brand-name">MOVIE<span class="accent">HUB</span></span>
       </a>
 
       <nav class="nav-links" aria-label="Main navigation">
@@ -151,8 +154,8 @@
   <footer class="site-footer">
     <div class="container footer-inner">
       <div class="footer-brand">
-        <span class="brand-name">Movie<span class="accent">Hub</span></span>
-        <p class="footer-tagline">A simple, beautiful place for movies.</p>
+        <span class="brand-name">MOVIE<span class="accent">HUB</span></span>
+        <p class="footer-tagline">MOVIEHUB — A cinematic place for movies &amp; series.</p>
       </div>
       <div class="footer-links">
         <a href="#home">Home</a>
@@ -160,7 +163,7 @@
         <a href="#new">New</a>
         <a href="account.html">Account</a>
       </div>
-      <p class="footer-copy">&copy; 2026 MovieHub. Made with love.</p>
+      <p class="footer-copy">&copy; 2026 MOVIEHUB. Made with love.</p>
     </div>
   </footer>
 
@@ -204,6 +207,12 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:-2px;margin-right:6px;"><path d="M8 5.5v13l11-6.5L8 5.5z"/></svg>
                 Unlock Movie
               </button>
+            </div>
+            <div class="modal-download-row" style="margin-top:12px;">
+              <a class="btn btn-download btn-sm" id="modalDownloadBtn" href="#" target="_blank" rel="noopener noreferrer" hidden>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+                Download
+              </a>
             </div>
 
             <div class="unlock-progress" id="unlockProgress" hidden>

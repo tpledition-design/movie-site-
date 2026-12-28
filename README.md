@@ -1,4 +1,4 @@
-﻿# MovieHub (Cloudflare Pages movie website)
+﻿# MOVIEHUB (Cloudflare Pages movie website)
 
 A fast HTML/CSS/JavaScript movie website with **shared serverless storage** on Cloudflare
 (Pages Functions + D1 SQL database + KV for images). No separate server to run, no credit-based
@@ -7,7 +7,9 @@ deploy blocking, and no manual redeploy needed when you add a movie or TV series
 ## Features
 - **Slideshow** of featured/new movies on the homepage (uses each movie's Backdrop; falls back to Cover/Poster).
 - Full movie catalog with search, genre filters and sorting.
-- Movie popup with **Unlock** flow, trailer button, and in-site player / link open / copy.
+- **Dedicated Movie Details page** (`movie.html?id=...` or `?slug=...`): every card, slideshow Watch button, and related title opens its own page with poster, backdrop, description, year, genre, duration, rating/IMDb, director, cast, trailer, viewing options, seasons/episodes, and movie-specific Download links. Legacy `index.html?movie=...` links still open the original popup.
+- **Watch Now and Download are separate actions**: the gold **Download** button (with download icon) opens only that movie's validated download URL(s) (Google Drive, Mega, direct downloadable video, or uploaded media). It is hidden when no download link exists for that movie.
+- **Unlock** flow, trailer button, and in-site player / link open / copy on both the details page and the legacy popup.
 - Supports **Google Drive, Mega, YouTube, Vimeo, and direct .mp4** links.
 - **Three images per title**: Poster, Backdrop, and Thumbnail (URL or file upload with live preview, replace/remove); uploads go to shared storage.
 - **TV Series support**: multiple seasons and many episodes (including bulk paste of episode links, one per line); viewers choose a season and episode in the popup.
@@ -70,7 +72,7 @@ Pages:
 2. Choose **Movie** as the Content Type.
 3. In **Movie Details**, fill in the title, description, release year, genre/category, language, country, duration, director, cast, age rating and IMDb rating.
 4. In **Images**, add a Poster, Backdrop, and/or Thumbnail by URL or file upload (previews appear before saving).
-5. In **Video & Links**, paste the primary Movie Link (Google Drive / Mega / YouTube / direct), or add multiple sources and pick the default source. Use the live link check to verify it. Optionally add a trailer and authorized download links.
+5. In **Video & Links**, paste the primary Movie Link (Google Drive / Mega / YouTube / direct), or add multiple sources and pick the default source. Use the live link check to verify it. Optionally add a trailer and **Download URL(s)** — add one or more labels/URLs for Google Drive, Mega, direct video, or uploaded media; these appear as the **Download** button and download options on this movie's details page and nowhere else.
 6. In **Publishing**, choose **Save as Draft**, **Publish Movie**, or **Schedule Publication**, set Featured / Trending / Recommended, and click **Preview Movie** to check the result.
 7. Click **Save / Publish Movie**. Published titles are immediately visible to everyone on the site; drafts and future-scheduled titles stay private until published.
 
@@ -104,17 +106,20 @@ movie-site/
       catalog.js            # Shared catalog API (Cloudflare D1)
       media.js              # Shared image upload/read API (Cloudflare KV)
   public/                   # <-- published folder
-    index.html              # Homepage + slideshow + movie/series modal
+    index.html              # Homepage + slideshow + legacy movie/series modal
+    movie.html              # Dedicated Movie Details page
+    movie.css               # Movie Details page styles (scoped)
+    movie.js                # Movie Details page controller
     account.html            # Favorites + local login/signup
     admin.html              # Admin CMS dashboard
     admin.css               # Admin-only Dark Luxury + Glassmorphism styles
     analytics.html          # Local analytics
-    styles.css              # Public site styles (unchanged)
+    styles.css              # Public site styles
     app.js
     account.js
     admin.js                # Admin CMS controller
     analytics.js
-    shared.js               # Catalog / local helpers / link analysis
+    shared.js               # Catalog / local helpers / link analysis / download validation
     admin-config.js         # No passcode here (server-side only)
     favicon.svg
     data/
@@ -135,16 +140,29 @@ movie-site/
    ```powershell
    npx wrangler pages secret put MOVIEHUB_ADMIN_PASSCODE --project-name moviehub-tpledition
    ```
-4. Deploy:
+4. Deploy safely (recommended):
    ```powershell
+   node scripts/safe-deploy.mjs
+   # or (if PowerShell execution policy allows npm scripts):
    npm run deploy
    ```
-   (or `npx wrangler pages deploy public --project-name moviehub-tpledition`)
+   `scripts/safe-deploy.mjs` backs up remote D1 (`pre-d1.sql`), the remote KV key manifest
+   (`pre-kv-manifest.json`) and `public/` (including `public/uploads/`) into
+   `C:\Users\tpled\Documents\movie-site-backups\<timestamp>` before deploying, verifies the
+   backup hashes, runs **only** `wrangler pages deploy public ...`, and then confirms that the
+   catalog rows, KV keys and local uploads are unchanged. It never deletes uploads or resets D1.
+   Useful flags: `npm run backup` (backup only) and `npm run deploy:verify` (post-deploy check).
 
 You can also connect the GitHub repo to Cloudflare Pages (build command: none, output directory: `public`) for automatic deploys on every push. Pages Functions from `functions/` are deployed automatically with the project.
 
+## Upload & data protection
+- Uploaded images/videos added in Admin live in **Cloudflare KV** (`MOVIEHUB_KV`), and the catalog lives in **Cloudflare D1** (`moviehub-catalog`). Both persist across `wrangler pages deploy public` and across restarts — a deployment only publishes static files in `public/` and Pages Functions in `functions/`.
+- Legacy `uploads/...` images are kept in `public/uploads/` (copied from the old backup) so existing image URLs continue to load.
+- Admin blocks deletion of any media file currently referenced by a catalog record (`409 In use`), and `npm run deploy` refuses to deploy if backup verification fails.
+- Never run destructive commands such as `wrangler kv key delete`, `wrangler d1 execute ... --command="DELETE ..."`, or a folder cleanup that removes `public/uploads/`. Keep periodic copies of `C:\Users\tpled\Documents\movie-site-backups\`.
+
 ## Notes
-- Admin styling lives in `public/admin.css` and is loaded only by `admin.html`; the public site (`styles.css`, `index.html`, `app.js`, `account.*`, `analytics.*`) is unchanged.
+- Admin styling lives in `public/admin.css` and is loaded only by `admin.html`; all branding uses **MOVIEHUB** (logo, browser titles, metadata and footer).
 - Catalog and media APIs enforce server-side validation (safe http(s) links, required fields, schedule date, in-use media deletion protection) and require the admin passcode for all writes and media listing.
 - Favorites, local account, and analytics are per-browser (localStorage), not shared.
 - The previous Node/SQLite backend was moved to `C:\Users\tpled\Documents\movie-site-backup\` (not deleted).

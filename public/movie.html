@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Movie Details — MOVIEHUB</title>
+  <meta name="description" content="Movie details, trailer, viewing options and authorized downloads on MOVIEHUB." />
+  <meta property="og:site_name" content="MOVIEHUB" />
+  <meta property="og:type" content="video.movie" />
+  <meta property="og:title" content="Movie Details — MOVIEHUB" />
+  <meta property="og:description" content="Watch trailers, stream or download authorized titles on MOVIEHUB." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="favicon.svg" />
+  <meta name="theme-color" content="#0b0f17" />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="movie.css" />
+</head>
+<body>
+  <header class="site-header" id="siteHeader">
+    <div class="container nav">
+      <a class="brand" href="index.html" aria-label="MOVIEHUB home">
+        <span class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2" y="4" width="20" height="16" rx="3" fill="currentColor" opacity="0.18"/>
+            <path d="M7 4v16M17 4v16M2 9h5M2 15h5M17 9h5M17 15h5" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M10 9.5l4 2.5-4 2.5v-5z" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="brand-name">MOVIE<span class="accent">HUB</span></span>
+      </a>
+
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="index.html#home" class="nav-link">Home</a>
+        <a href="index.html#movies" class="nav-link active">All Movies</a>
+        <a href="index.html#new" class="nav-link">New</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="account.html" class="btn btn-ghost btn-sm" id="accountLink">Log In / Sign Up</a>
+        <button class="menu-toggle" id="menuToggle" aria-label="Open menu" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-menu" id="mobileMenu" aria-hidden="true">
+      <div class="container mobile-menu-inner">
+        <a href="index.html#home" class="mobile-link">Home</a>
+        <a href="index.html#movies" class="mobile-link">All Movies</a>
+        <a href="index.html#new" class="mobile-link">New</a>
+        <a href="account.html" class="mobile-link" id="mobileAccountLink">Log In / Sign Up</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="detailMain" hidden>
+    <!-- Cinematic hero -->
+    <section class="detail-hero" aria-label="Movie overview">
+      <div class="detail-backdrop" id="detailBackdrop" aria-hidden="true"></div>
+      <div class="detail-backdrop-overlay" aria-hidden="true"></div>
+      <div class="container detail-hero-grid">
+        <div class="detail-poster-card">
+          <div class="detail-poster" id="detailPoster"></div>
+        </div>
+        <div class="detail-hero-info">
+          <nav class="detail-crumb" aria-label="Breadcrumb">
+            <a href="index.html">MOVIEHUB</a><span aria-hidden="true">/</span>
+            <a href="index.html#movies">Movies</a><span aria-hidden="true">/</span>
+            <span id="crumbTitle">Details</span>
+          </nav>
+          <div class="detail-badges" id="detailBadges"></div>
+          <h1 class="detail-title" id="detailTitle"></h1>
+          <div class="detail-meta" id="detailMeta"></div>
+          <p class="detail-desc" id="detailDesc"></p>
+
+          <div class="detail-actions" id="detailActions">
+            <button type="button" class="btn btn-primary btn-lg" id="watchNowBtn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5L8 5.5z"/></svg>
+              <span id="watchNowLabel">Watch Now</span>
+            </button>
+            <a class="btn btn-download btn-lg" id="downloadBtn" href="#" target="_blank" rel="noopener noreferrer" hidden>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+              Download
+            </a>
+            <button type="button" class="btn btn-ghost btn-lg" id="trailerBtn" hidden>▶ Watch Trailer</button>
+            <button type="button" class="fav-toggle" id="favToggleBtn" aria-label="Save to favorites" aria-pressed="false">♡ <span>Add to Favorites</span></button>
+          </div>
+
+          <div class="detail-download-bar" id="downloadOptions" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Details body -->
+    <section class="container detail-body">
+      <div class="detail-main-col">
+        <!-- Viewing / player panel -->
+        <div class="detail-card" id="watchPanel">
+          <div class="detail-card-head">
+            <div>
+              <p class="detail-kicker">Viewing Options</p>
+              <h2 class="detail-card-title" id="watchPanelTitle">Watch Now</h2>
+            </div>
+            <span class="detail-source-pill" id="detailSourcePill"></span>
+          </div>
+
+          <!-- TV Series seasons/episodes -->
+          <div class="series-section" id="seriesSection" hidden>
+            <div class="series-head">
+              <h3 class="series-title">Episodes</h3>
+              <div class="season-tabs" id="seasonTabs" role="tablist" aria-label="Choose season"></div>
+            </div>
+            <div class="episode-list" id="episodeList"></div>
+          </div>
+
+          <!-- Multiple video sources -->
+          <div class="detail-sources" id="sourcesSection" hidden></div>
+
+          <!-- External trailer link (when trailer cannot be embedded) -->
+          <div class="trailer-actions" id="trailerActions" hidden>
+            <a class="btn btn-ghost btn-sm" id="openTrailerExternalBtn" href="#" target="_blank" rel="noopener noreferrer">Open Trailer ↗</a>
+          </div>
+
+          <div class="unlock-box">
+            <div class="unlock-idle" id="unlockIdle">
+              <p class="unlock-hint" id="unlockHint"></p>
+              <button type="button" class="btn btn-primary" id="unlockBtn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="vertical-align:-2px;margin-right:6px;"><path d="M8 5.5v13l11-6.5L8 5.5z"/></svg>
+                Unlock Movie
+              </button>
+            </div>
+            <div class="unlock-progress" id="unlockProgress" hidden>
+              <p>Preparing your stream… <span id="countdownText">3</span>s</p>
+              <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+            </div>
+            <div class="unlock-ready" id="unlockReady" hidden>
+              <div class="player-frame" id="playerFrame"></div>
+              <div class="unlock-links">
+                <a class="btn btn-primary" id="openExternalBtn" href="#" target="_blank" rel="noopener noreferrer">
+                  Open <span id="openExternalLabel"></span> &#8599;
+                </a>
+                <button type="button" class="btn btn-ghost" id="copyLinkBtn">Copy Link</button>
+              </div>
+              <p class="modal-note" id="playerNote" aria-live="polite"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Related titles -->
+        <section class="detail-card" id="relatedSection" hidden>
+          <div class="detail-card-head">
+            <div>
+              <p class="detail-kicker">Keep Watching</p>
+              <h2 class="detail-card-title">More Like This</h2>
+            </div>
+            <a href="index.html#movies" class="jump-link">Browse All →</a>
+          </div>
+          <div class="movie-grid detail-related-grid" id="relatedGrid"></div>
+        </section>
+      </div>
+
+      <aside class="detail-side-col">
+        <div class="detail-card detail-info-card">
+          <p class="detail-kicker">Movie Information</p>
+          <h2 class="detail-card-title">Details</h2>
+          <dl class="detail-facts" id="detailFacts"></dl>
+        </div>
+
+        <div class="detail-card detail-download-card" id="downloadCard" hidden>
+          <p class="detail-kicker">Authorized Downloads</p>
+          <h2 class="detail-card-title">Download Options</h2>
+          <p class="detail-hint">Official download links for this title only.</p>
+          <div class="detail-download-list" id="downloadCardList"></div>
+        </div>
+
+        <div class="detail-card detail-quick-card">
+          <p class="detail-kicker">MOVIEHUB</p>
+          <div class="detail-quick-actions">
+            <a href="index.html#movies" class="btn btn-ghost btn-sm">← Back to Catalog</a>
+            <button type="button" class="btn btn-ghost btn-sm" id="copyPageLinkBtn">Copy Page Link</button>
+          </div>
+          <p class="modal-note" id="pageNote" aria-live="polite"></p>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <section class="container detail-not-found" id="notFound" hidden>
+    <div class="detail-card">
+      <div class="empty-icon" aria-hidden="true">🎬</div>
+      <h2>Movie not found</h2>
+      <p>This title may have been removed or the link is incorrect.</p>
+      <a href="index.html#movies" class="btn btn-primary">Back to MOVIEHUB</a>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <span class="brand-name">MOVIE<span class="accent">HUB</span></span>
+        <p class="footer-tagline">MOVIEHUB — A cinematic place for movies &amp; series.</p>
+      </div>
+      <div class="footer-links">
+        <a href="index.html#home">Home</a>
+        <a href="index.html#movies">Movies</a>
+        <a href="index.html#new">New</a>
+        <a href="account.html">Account</a>
+      </div>
+      <p class="footer-copy">&copy; 2026 MOVIEHUB. Made with love.</p>
+    </div>
+  </footer>
+
+  <script src="shared.js"></script>
+  <script src="data/movies.js"></script>
+  <script src="movie.js"></script>
+</body>
+</html>

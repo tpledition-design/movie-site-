@@ -1,5 +1,5 @@
 ﻿/**
- * MovieHub WATCH NEW — Premium Streaming CMS
+ * MOVIEHUB — Premium Streaming CMS
  * Admin-only controller: passcode gate, full movie/series metadata,
  * multi-image upload with previews, multi-source video & download links,
  * draft/publish/schedule workflow, library filtering/pagination/bulk actions,
@@ -187,7 +187,7 @@
       setLoggedIn(true);
       await loadMovies(false);
       await loadMediaList();
-      toast('Welcome to the WATCH NEW CMS.', 'success');
+      toast('Welcome to the MOVIEHUB CMS.', 'success');
     } catch (err) {
       showAlert('loginAlert', 'error', err.message);
     } finally {
@@ -340,7 +340,7 @@
   function isAllowedUrl(s) {
     var v = String(s || '').trim();
     if (!v) return true;
-    if (/^(\/api\/media\?key=|\/\.netlify\/functions\/media\?key=|uploads\/)/i.test(v)) return true;
+    if (/^(\/api\/media\?key=|\/\.netlify\/functions\/media\?key=|\/?uploads\/)/i.test(v)) return true;
     return /^https?:\/\//i.test(v);
   }
 
@@ -674,15 +674,12 @@
   // ----------------------------
   function renderDownloads() {
     var box = $('downloadLinksContainer');
-    if (!builderDownloads.length) {
-      box.innerHTML = '<div class="cms-empty">No download links added.</div>';
-      return;
-    }
+    if (!builderDownloads.length) builderDownloads.push({ label: 'Download', url: '' });
     box.innerHTML = builderDownloads.map(function (d, i) {
       return '<div class="cms-download-row" data-download-row="' + i + '">' +
         '<input type="text" class="dl-label" data-download-field="label" data-index="' + i + '" value="' + escapeHtml(d.label) + '" placeholder="Label (e.g. 1080p)" maxlength="80" />' +
-        '<input type="url" class="dl-url" data-download-field="url" data-index="' + i + '" value="' + escapeHtml(d.url) + '" placeholder="https://... authorized download URL" />' +
-        '<button type="button" class="cms-btn cms-btn-danger cms-btn-sm" data-remove-download="' + i + '">×</button>' +
+        '<input type="url" class="dl-url" data-download-field="url" data-index="' + i + '" value="' + escapeHtml(d.url) + '" placeholder="https://drive.google.com/... or Mega or direct .mp4" />' +
+        '<button type="button" class="cms-btn cms-btn-danger cms-btn-sm" data-remove-download="' + i + '" aria-label="Remove download link">×</button>' +
       '</div>';
     }).join('');
   }
@@ -957,8 +954,8 @@
     var downloadLinks = builderDownloads.map(function (d, i) {
       var u = String(d.url || '').trim();
       if (!u) return null;
-      if (!/^https?:\/\//i.test(u) && !u.startsWith('/api/media') && !u.startsWith('/.netlify/functions/media')) {
-        throw new Error('Download link ' + (i + 1) + ' must start with https://');
+      if (!S.isSafeLink(u)) {
+        throw new Error('Download link ' + (i + 1) + ' must be a valid http(s), Google Drive, Mega, direct video or uploaded media URL.');
       }
       return { label: String(d.label || '').trim() || ('Download ' + (i + 1)), url: u };
     }).filter(Boolean);
@@ -1149,6 +1146,7 @@
           '<p style="margin-top:8px;line-height:1.65;">' + escapeHtml(movie.description || 'No description provided.') + '</p>' +
           (movie.isSeries ? '<div class="cms-hint">' + (movie.seasonCount || 0) + ' season(s) · ' + (movie.episodeCount || 0) + ' episode(s)</div>' : '') +
           (movie.videoSources && movie.videoSources.length ? '<div class="cms-hint">' + movie.videoSources.length + ' video source(s) configured</div>' : '') +
+          (S.getDownloadLinks(movie).length ? '<div class="cms-hint">Download links: ' + S.getDownloadLinks(movie).map(function (d) { return escapeHtml(d.label); }).join(', ') + '</div>' : '<div class="cms-hint">No download link configured</div>') +
         '</div>' +
       '</div>' + mediaHtml;
     $('previewModal').hidden = false;
@@ -1427,7 +1425,7 @@
         '<div class="admin-item-actions">' +
           '<button type="button" class="cms-btn cms-btn-ghost cms-btn-sm" data-edit="' + escapeHtml(id) + '">Edit</button>' +
           '<button type="button" class="cms-btn cms-btn-ghost cms-btn-sm" data-preview="' + escapeHtml(id) + '">Preview</button>' +
-          '<a class="cms-btn cms-btn-ghost cms-btn-sm" href="index.html?movie=' + encodeURIComponent(id) + '" target="_blank" rel="noopener noreferrer">View ↗</a>' +
+          '<a class="cms-btn cms-btn-ghost cms-btn-sm" href="movie.html?id=' + encodeURIComponent(id) + '" target="_blank" rel="noopener noreferrer">Details ↗</a>' +
           '<a class="cms-btn cms-btn-ghost cms-btn-sm" href="' + escapeHtml(m.link) + '" target="_blank" rel="noopener noreferrer">Test Link ↗</a>' +
           '<button type="button" class="cms-btn cms-btn-danger cms-btn-sm" data-delete="' + escapeHtml(id) + '">Delete</button>' +
         '</div>' +

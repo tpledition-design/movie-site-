@@ -2,10 +2,12 @@
   "name": "moviehub",
   "version": "1.0.0",
   "private": true,
-  "description": "MovieHub movie website (Cloudflare Pages + Pages Functions + KV shared storage)",
+  "description": "MOVIEHUB movie website (Cloudflare Pages + Pages Functions + KV shared storage)",
   "scripts": {
     "dev": "npx wrangler pages dev public --kv MOVIEHUB_KV",
-    "deploy": "npx wrangler pages deploy public --project-name moviehub-tpledition"
+    "deploy": "node scripts/safe-deploy.mjs",
+    "backup": "node scripts/safe-deploy.mjs --backup-only",
+    "deploy:verify": "node scripts/safe-deploy.mjs --verify-only"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"

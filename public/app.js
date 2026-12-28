@@ -66,6 +66,12 @@
     return S.isFavorite(movieId);
   }
 
+  // Movie cards always open the dedicated Movie Details page (never an external link).
+  function navigateToMovie(id) {
+    if (!id) return;
+    window.location.href = 'movie.html?id=' + encodeURIComponent(String(id));
+  }
+
   function isSeries(movie) {
     return Boolean(movie && movie.isSeries && Array.isArray(movie.seasons) && movie.seasons.length);
   }
@@ -135,7 +141,7 @@
   function renderSlideCopy() {
     const movie = state.slideMovies[state.slideIndex];
     if (!movie) {
-      $('slideCopy').innerHTML = '<h1 class="slide-title">Welcome to <span class="accent">MovieHub</span></h1>' +
+      $('slideCopy').innerHTML = '<h1 class="slide-title">Welcome to <span class="accent">MOVIEHUB</span></h1>' +
         '<p class="slide-desc">No movies yet. Check back soon.</p>' +
         '<div class="slide-actions"><a href="account.html" class="btn btn-primary">Log In / Sign Up</a></div>';
       return;
@@ -160,7 +166,7 @@
       '</div>';
 
     const watchBtn = $('slideWatchBtn');
-    if (watchBtn) watchBtn.addEventListener('click', function () { openModal(movie.id); });
+    if (watchBtn) watchBtn.addEventListener('click', function () { navigateToMovie(movie.id); });
   }
 
   function goToSlide(index) {
@@ -289,6 +295,21 @@
 
     renderSeries(movie);
 
+    const downloads = S.getDownloadLinks(movie);
+    const downloadBtn = $('modalDownloadBtn');
+    if (downloadBtn) {
+      downloadBtn.hidden = downloads.length === 0;
+      if (downloads.length) {
+        downloadBtn.href = downloads[0].url;
+        if (downloads[0].url.startsWith('/')) {
+          downloadBtn.removeAttribute('target');
+          downloadBtn.setAttribute('download', '');
+        } else {
+          downloadBtn.setAttribute('target', '_blank');
+          downloadBtn.removeAttribute('download');
+        }
+      }
+    }
     $('openExternalBtn').href = movie.link;
     $('openExternalLabel').textContent = movie.source || 'link';
     $('openExternalBtn').hidden = true; // shown only if a link cannot be played on the site
@@ -525,12 +546,12 @@
         return;
       }
       const card = e.target.closest('.movie-card[data-id]');
-      if (card) openModal(card.getAttribute('data-id'));
+      if (card) navigateToMovie(card.getAttribute('data-id'));
     });
     document.addEventListener('keydown', function (e) {
       if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.movie-card[data-id]')) {
         e.preventDefault();
-        openModal(e.target.closest('.movie-card[data-id]').getAttribute('data-id'));
+        navigateToMovie(e.target.closest('.movie-card[data-id]').getAttribute('data-id'));
       }
       if (e.key === 'Escape' && $('movieModal').classList.contains('open')) closeModal();
     });
@@ -567,6 +588,11 @@
     $('openExternalBtn').addEventListener('click', function () {
       const movie = state.currentMovie;
       if (movie) track('link_click', movie.id, (state.activeItem && state.activeItem.source) || movie.source);
+    });
+    const modalDownloadBtn = $('modalDownloadBtn');
+    if (modalDownloadBtn) modalDownloadBtn.addEventListener('click', function () {
+      const movie = state.currentMovie;
+      if (movie) track('download_click', movie.id, 'Download');
     });
     $('favToggleBtn').addEventListener('click', function () {
       if (state.currentMovie) toggleFavorite(state.currentMovie.id);

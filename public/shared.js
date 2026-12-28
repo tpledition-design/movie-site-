@@ -51,6 +51,53 @@ window.MovieHubStatic = (function () {
     return /^(https?:\/\/|data:image\/|\.?\/?uploads\/|\/\.netlify\/functions\/media|\/api\/media)/i.test(s);
   }
 
+  // Validates outbound links before rendering them (blocks javascript:, data:, etc.).
+  function isSafeLink(url) {
+    const s = String(url || '').trim();
+    if (!s) return false;
+    if (/^(\/api\/media\?key=|\/\.netlify\/functions\/media\?key=|\.?\/?uploads\/)/i.test(s)) return true;
+    try {
+      const u = new URL(s);
+      return u.protocol === 'http:' || u.protocol === 'https:';
+    } catch (e) {
+      return false;
+    }
+  }
+
+  // Returns validated, movie-specific download links (new array + legacy downloadUrl).
+  function getDownloadLinks(movie) {
+    if (!movie || typeof movie !== 'object') return [];
+    const out = [];
+    const seen = Object.create(null);
+    const list = Array.isArray(movie.downloadLinks) ? movie.downloadLinks : [];
+    list.forEach(function (d, i) {
+      const url = d && d.url;
+      if (!isSafeLink(url)) return;
+      const clean = String(url).trim();
+      if (seen[clean]) return;
+      seen[clean] = true;
+      out.push({
+        label: String((d && d.label) || ('Download ' + (i + 1))).trim(),
+        url: clean
+      });
+    });
+    if (movie.downloadUrl && isSafeLink(movie.downloadUrl)) {
+      const clean = String(movie.downloadUrl).trim();
+      if (!seen[clean]) out.push({ label: 'Download', url: clean });
+    }
+    return out;
+  }
+
+  function moviePageUrl(movie) {
+    return 'movie.html?id=' + encodeURIComponent(String((movie && movie.id) || ''));
+  }
+
+  function slugify(str) {
+    return String(str || '').toLowerCase().trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+
   // ----------------------------
   // Catalog (base file + local overrides)
   // ----------------------------
@@ -412,6 +459,10 @@ window.MovieHubStatic = (function () {
     EVENTS_KEY: EVENTS_KEY,
     escapeHtml: escapeHtml,
     isImageUrl: isImageUrl,
+    isSafeLink: isSafeLink,
+    getDownloadLinks: getDownloadLinks,
+    moviePageUrl: moviePageUrl,
+    slugify: slugify,
     getMovies: getMovies,
     saveMovies: saveMovies,
     hasCustomCatalog: hasCustomCatalog,
